@@ -277,3 +277,74 @@ flagged. Glider Chl *a* is Sauzède only, dark offset not subtracted
   of per-profile RMSE in each class; slope and shelf median RMSE (log10) 0.26
   and 0.27. A random shelf draw without that rule landed on bloom profiles
   (76th–95th percentile), which look much worse than typical.
+
+## 13. 4DMED-Sea (Sammartino et al. 2025) vs CHLA-Z (#28, 2026-12-01)
+
+The paper is Sammartino, Della Cioppa, Colella & Buongiorno Nardelli (2025), *Env. Modelling & Software* 194, 106660, https://doi.org/10.1016/j.envsoft.2025.106660. The PDF is in `references/`. Eli saw it presented at ESA's EarthCODE Hackathon (2026-12-01). It is the second 4D Chl *a* product to compare against, after SOCA (§9).
+
+The reading below is from the paper. Section numbers are the paper's own.
+
+**Model.**
+- **One network predicts the whole profile.** It runs along depth and outputs T, S, Chl *a* and density together.
+  - The 11 surface predictors are repeated at each of 148 depth levels (input 148 × 11).
+  - Layers: Conv1D (30 filters, kernel 1) → LSTM (35 units) → dropout 0.01 → LSTM (35) → dropout → Conv1D (30, kernel 3) → TimeDistributed dense layer with 4 outputs.
+  - Training: tanh activations, Adam, early stopping (patience 40), 30% of the training set held for validation, batch size 68.
+- **Loss.** Depth-weighted MSE: weight 2 in the top 10 m, 1 over the whole profile, 0.5 on the bottom 10 levels. Two physics terms are added:
+  - density must match TEOS-10 σ₀ computed from the predicted T and S;
+  - a ReLU penalty on density inversions.
+- **The physics terms barely change Chl *a*.** Their main effect is fewer test profiles with a density inversion (93% → 83%; Table 3, Fig. 7).
+- **Architecture matters little for Chl *a*.** They compared FFNN, LSTM, Bi-LSTM and Conv1D-LSTM. Chl *a* NRMSE was 0.025–0.028 for all four (Table 1), and the Conv1D-LSTM was chosen for its overall scores.
+- **CHLA-Z differs:**
+  - a separate model per 10 m bin (BRT; MLP and XGBoost also tried);
+  - Chl *a* only, with nothing linking bins in the vertical;
+  - a per-depth platform offset;
+  - no physics terms.
+
+**In situ training data and depth handling.**
+- **Mediterranean only, from two sources:**
+  - 26 CNR cruises, 1997–2017. CTD fluorometer, calibrated against HPLC or spectrofluorometer bottle samples.
+  - BGC-Argo, 2012–2022. Delayed-mode `CHLA_ADJUSTED` only. Real-time T/S allowed when no delayed-mode file exists. Flags 1, 2, 5, 8 (the same flags we use for Argo).
+- **QC (§2.2):**
+  - first sample no deeper than 4 m;
+  - profile must reach at least 150 m;
+  - profiles with too many missing points are dropped, isolated gaps are linearly interpolated;
+  - profiles with constant Chl *a* in the top 15 m are dropped, as artefacts of the NPQ correction.
+- **Depth is interpolated, not binned.** Each profile is linearly interpolated onto a 1 m grid from 3 to 150 m (148 levels).
+  - CHLA-Z averages into 10 m bins from 0 to 200 m and keeps partial profiles.
+  - Because a profile must reach 150 m, shelf water is in effect excluded. The talk slide said "bottom depth > 150 m".
+- **8,624 profiles after QC.** A talk slide also showed ~14,000 casts, presumably before QC.
+- **Transforms.** Chl *a* and the surface Chl input are log10-transformed. Everything is min–max scaled to 0–1.
+- **Split.** Profiles were split at random, 80% train and 20% test, with no grouping in space or time. By our §1 result their test skill is likely optimistic; floats sample the same eddy over consecutive cycles.
+
+**Input variables (Fig. 2, §2.1–2.2).**
+- **Eleven inputs:**
+  - day of year (sin, cos);
+  - latitude, longitude;
+  - SST, SSS, SSD (surface density), CHL;
+  - ADT, U_gos, V_gos.
+- **In training, most "satellite" inputs are in situ values.**
+  - SST, SSS and SSD are the profile's own surface values T(0), S(0), D(0), because the UHR SST and SSS/SSD products start only in 2008 and 2016.
+  - CHL is the Optical Weighted Pigment (OWP), computed from the in situ Chl profile (Morel & Berthon 1989, modified with a Mediterranean euphotic depth). It stands in for satellite Chl.
+  - Only ADT, U_gos and V_gos are satellite matchups (CMEMS DUACS L4, 0.125°).
+- **At production, satellite L4 fields replace them:**
+  - UHR SST 0.01°;
+  - CMEMS Med L4 gap-free CHL, 1 km, DINEOF-interpolated;
+  - MIOST ADT and velocities, 1/24°;
+  - 4DMED OI SSS/SSD, 1/24°.
+- **So the model never learns the gap between satellite and in situ values.** CHLA-Z trains on the input it is applied to: same-day L3 R~rs~ at the nearest cell.
+- **No spectral information.** Satellite colour enters only as one band-ratio Chl value. CHLA-Z uses R~rs~ (11 or 172 bands) and solar hour.
+- **No hour input.** 4DMED has no hour input because it relies on NPQ-corrected `CHLA_ADJUSTED` plus the 15 m constant-Chl filter. CHLA-Z uses solar hour instead.
+- **Physics.** CHLA-Z has no T/S/SSH inputs (physics inputs are #23).
+
+**Validation and product.**
+- **RMSE** is in linear Chl *a* on the random test set. It is about 0.07 mg m⁻³ near the surface, peaks around 0.3 at 30–40 m (the DCM), and falls to about 0.08 at 150 m (Fig. 6). There is no R² or SOCA-style metric, so it is not directly comparable to our numbers.
+- **Surface error is low partly by construction.** Before computing RMSE, and in the product, the predicted surface value is replaced with the observed surface input (the in situ T(0)/S(0)/OWP in validation). The bottom level is replaced with the one above it (§3.1).
+- **The product:**
+  - daily, 1/24°, 3–150 m at 1 m;
+  - 2016-01-01 to 2022-08-01, 6°W–36°E;
+  - gap-free because every input is L4. CHLA-Z on L3 has gaps under cloud.
+  - DOI: https://doi.org/10.25423/CMCC/4DMEDSEA_BIOPHYS_REP_3D
+
+**Possible comparison.** No overlap with PACE (the product ends in July 2022). Options:
+- compare against held-out Med BGC-Argo, 2016–2022, using CHLA-Z driven by OLCI;
+- or take their design choices (random split, in situ surface inputs) as reasons their reported skill is not comparable to ours.
