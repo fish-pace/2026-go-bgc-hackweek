@@ -198,7 +198,7 @@ CUGN Line 56 ERDDAP `.das`]:
     published data, which carry no such step (history above).
 
 **How CUGN calibrates the Seapoint: Davis et al. 2008** [read, methods
-section supplied by the user]. Davis, Ohman, Rudnick, Sherman & Hodges 2008,
+section supplied by the user]. Davis et al. 2008,
 "Glider surveillance of physics and biology in the southern California Current
 System", L&O 53(5, part 2):2151, doi:10.4319/lo.2008.53.5_part_2.2151.
 - **A lab calibration with acetone dilutions, not an in-situ one.** "In the
