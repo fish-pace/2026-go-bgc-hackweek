@@ -20,12 +20,13 @@ fish-pace-datasets (issue #19) and the hackweek model runs (issue #27). Section
   - the OceanGliders SOP source;
   - Spray ERDDAP metadata and one full-resolution Spray mission file;
   - our own repos.
-- **[read, PDFs in `references/`]** Mitchell et al. 2024, Cetinić et al.
-  2009, Zaba et al. 2021 and Mayot et al. 2017, supplied by the user. The Davis et al. 2008
-  methods section was supplied as screenshots.
+- **[read, PDFs in `references/`]** supplied by the user: Mitchell et al.
+  2024, Cetinić et al. 2009, Zaba et al. 2021, Mayot et al. 2017 and the
+  Seapoint user manual. The Davis et al. 2008 methods section was supplied
+  as screenshots.
 - **[snippet]** from search-result text only. Wiley (Rollo 2020) blocks
-  automated downloads, and seapoint.com,
-  calcofi.org, agu.confex.com, Optica and ResearchGate were not reachable.
+  automated downloads, and calcofi.org, agu.confex.com and ResearchGate were
+  not reachable.
 - **[ours]** our own analysis: fish-pace-datasets notes, issue #27, or the
   Spray file check in Section 3.
 
@@ -212,13 +213,47 @@ CUGN Line 56 ERDDAP `.das`]:
   0.303 for days 0–20, 20–40, 40–60 and 60–80. Its correlation with deep
   temperature is r = 0.42, while deep temperature barely changes (6.7 → 6.3
   °C).
-- **What a Seapoint offset is** [snippet]:
-  - The SCF outputs a voltage, converted as `Chl = V × range/5 + offset`.
-  - The manufacturer's sensitivities are "nominal", and users are told to
-    calibrate.
-  - The offset voltage scales with the gain setting.
-  - There is no factory dark in the ECO sense, and no
-    Roesler/Sauzède-type global correction exists for Seapoint sensors.
+- **What a Seapoint offset is** [read, Seapoint Chlorophyll Fluorometer
+  user manual, 4/97, `references/scf_um_user_manual.pdf`]:
+  - **Output:** analog 0–5 V. "Sensitivities of 0.033, 0.1, 0.33, 1.0 V per
+    µg/l" at gains 1×, 3×, 10× and 30×. Minimum detectable level 0.02 µg/l.
+    RMS noise 3 mV at 30×, 1 mV at 10×.
+  - **"The offset voltage is proportional to the selected gain."** The
+    manual gives no value and no procedure for measuring or removing it.
+    - The design uses 700 Hz modulated LEDs with synchronous detection, and
+      the layout is meant "to prevent any stray coupling of signals
+      synchronous with the modulation of the light source into the detection
+      circuitry". Any coupling that remains would appear as exactly this kind
+      of constant, gain-proportional offset.
+    - **Implication [ours]:** offset and sensitivity both scale with gain, so
+      the offset in Chl units (offset V ÷ sensitivity V per µg/l) is a fixed
+      per-unit constant at any gain. That matches a per-unit Spray floor that
+      is flat with depth. Whether CUGN subtracts this offset is undocumented;
+      the data (Section 3, sp013 file) say it doesn't.
+  - **Not ambient light:** "ambient light will not be a concern when the
+    instrument is capped and operated with a pump", which is the Spray
+    configuration. With an open volume, ambient light "will not contribute
+    an offset", only noise.
+  - **Not temperature:** "The instrument is very stable with temperature and
+    time … The overall temperature coefficient of the instrument is less
+    than 0.2%/°C." That is under 2% of signal over the ~10 °C surface-to-deep
+    range, far too small for a 0.15 mg m⁻³ offset.
+  - **Ageing:** "about 10% reduction in sensitivity after 5000 hours of
+    operation" (lamp output and scratched windows).
+  - **Calibration:** "Specified sensitivities and ranges are nominal values.
+    Instrument should be calibrated for quantitative measurements." The
+    sensor "is adjusted at the factory for the nominal range and
+    sensitivity". It gets no factory dark count and no per-unit calibration
+    sheet as ECO sensors do.
+  - **Acetone:** "Never immerse the instrument in acetone solutions or pump
+    acetone into the sensing volume, which will result in damage." So the
+    Davis et al. 2008 acetone calibration must hold the standard in a
+    separate cuvette at the optics. The geometry of that calibration differs
+    from the in-water geometry, through cuvette walls versus the capped flow
+    path. This is consistent with an in-water zero the calibration doesn't
+    capture [ours; inference, not stated by either source].
+  - There is no Roesler/Sauzède-type global correction for Seapoint
+    sensors.
 - **Context:**
   - The CUGN repeats 0–500 m dives on CalCOFI lines 66.7, 80 and 90 [read].
   - Rudnick's slides say sensors are calibrated "by profiling next to CalCOFI
@@ -435,8 +470,8 @@ Facts:
 |---|---|---|
 | **A. The nominal Seapoint gain and the ECO-derived Sauzède ratio don't fit; the surface agreement without dark is two errors cancelling** | Davis et al. 2008: Spray values are acetone-calibrated DCFE, with 1 DCFE taken as "very approximately" 1 µg L⁻¹ Chl, so the in-vivo gain is unknown. No published chain exists for DCFE → Chl → physiological ratio. Without the dark, the PACE/glider ratio is flat at ~1 across Chl bins (#27), as if offset and gain were jointly tuned by chance. With the dark it climbs from 1.6 to 24, so a gain change alone can't fix it | The Southern Ocean glider study's bottle fit gave slope 4.1 and intercept −0.21: factory calibrations can be far off in both. The SOP and GliderTools recommend a bottle regression |
 | **B. Deep red fluorescence (FDOM) adds to the deep floor, so the deep floor exceeds the true zero** | The Spray minimum sits at 100–200 m, ~0.01 below 400–500 m, and the deep slope is positive (Section 3; #27). That is the Xing shape, but it accounts for only ~0.01–0.02 of a 0.15 gap. Slocums in the same water read ~0.05 | Xing 2017 MO / FDOM methods; Argo uses the profile minimum. Expected effect: ≤ 0.02 here |
-| **C. Temperature- or pressure-dependent dark** | Deep slope ~1/6 of what is needed (#27). The sp013 deep floor tracks deep temperature weakly (r 0.42) over a tiny range | Xing 2017: newer sensors don't show it; Argo ignores it. Not supported |
-| **D. Non-linear or low Seapoint response near zero** (e.g. an offset that depends on signal level, or electronics) | Would explain surface ≈ floor at Chl 0.07. Untested; no literature found | None found. Would need bench data or a CalCOFI comparison |
+| **C. Temperature- or pressure-dependent dark** | Deep slope ~1/6 of what is needed (#27). The sp013 deep floor tracks deep temperature weakly (r 0.42) over a tiny range | Xing 2017: newer sensors don't show it; Argo ignores it; Cetinić 2009 measured none on glider ECOs; the Seapoint manual gives < 0.2%/°C. Not supported |
+| **D. Non-linear or low Seapoint response near zero** (e.g. an offset that depends on signal level, or electronics) | Would explain surface ≈ floor at Chl 0.07. Untested; no literature found | The Seapoint manual gives a minimum detectable level of 0.02 µg/l and a gain-proportional electronic offset of unspecified size; nothing on linearity near zero. Would need bench data or a CalCOFI comparison |
 
 Most likely: A, with B as a small extra term. A and D both imply that **the
 dark and the gain must be fitted together against reference Chl**, not
@@ -532,6 +567,8 @@ Read in full (primary):
   (`references/JGR Oceans - 2021 - Zaba - ….pdf`)
 - Mayot et al. 2017, JGR Oceans 122:9999–10019, doi:10.1002/2016JC012052
   (`references/JGR Oceans - 2017 - Mayot - ….pdf`)
+- Seapoint Chlorophyll Fluorometer user manual (Seapoint Sensors, 4/97),
+  `references/scf_um_user_manual.pdf` (also <http://www.seapoint.com/pdf/scf_um.pdf>)
 - Davis et al. 2008, L&O 53(5, part 2):2151, methods section (supplied by the
   user): <https://aslopubs.onlinelibrary.wiley.com/doi/abs/10.4319/lo.2008.53.5_part_2.2151>
 - Ours: [fish-pace/fish-pace-datasets#18](https://github.com/fish-pace/fish-pace-datasets/pull/18),
@@ -541,8 +578,7 @@ Read in full (primary):
 
 Search snippets only (not opened; check before citing):
 - Rollo et al. 2020, JGR Oceans: <https://agupubs.onlinelibrary.wiley.com/doi/full/10.1029/2019JC015804>
-- Seapoint SCF manual: <http://www.seapoint.com/pdf/scf_um.pdf>; Sea-Bird
-  Application Note 54: <https://calcofi.org/downloads/Instrument%20Manuals/SeaBird/Seapoint_appnote54.pdf>
+- Sea-Bird Application Note 54 (Seapoint setup in Seasoft): <https://calcofi.org/downloads/Instrument%20Manuals/SeaBird/Seapoint_appnote54.pdf>
 - Rudnick, Spray operations slides: <https://www.northerngulfinstitute.org/gulf-hypoxia/workshops/2013/presentations/D1G4P3-Rudnick.pdf>
 - AGU OSM 2020 CUGN fluorescence climatology abstract: <https://agu.confex.com/agu/osm20/preliminaryview.cgi/Paper647764.html>
 - AlterEco North Sea gliders, ESSD 2022: <https://essd.copernicus.org/articles/14/3997/2022/>
