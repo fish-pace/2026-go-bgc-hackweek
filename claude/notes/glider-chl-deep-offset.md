@@ -1,352 +1,420 @@
 # Correcting the deep (dark) offset in glider chlorophyll fluorescence
 
-Research note, 2026-12-02. Question: how do people correct the non-zero deep
-signal in glider chlorophyll fluorescence, especially on Spray and Slocum
-gliders, and is there a standard method?
+Research note, first written 2026-12-02 and revised the same day after network
+access was widened. Question: how do people correct the non-zero deep signal in
+glider chlorophyll fluorescence, especially on Spray and Slocum gliders? Is
+there a standard method? And how does our approach (fish-pace-datasets
+`dark_offset` and issue #27) compare?
 
-**How this was researched.** This session's network allows only GitHub and
-web search. The publisher sites (Wiley, Frontiers, Copernicus), Ifremer/Argo
-docs, doi.org, the rendered OceanGliders SOP site, Spray ERDDAP and AGU
-abstracts could not be opened. Each claim is marked by source:
+**Intended reader:** an agent refining the glider dark-offset handling in
+fish-pace-datasets (issue #19) and the hackweek model runs (issue #27). Section
+8 maps each step we tried to published practice.
 
-- **[read]**: read in full (GitHub-hosted sources).
-- **[snippet]**: taken from search-result text only; worth checking against
-  the paper.
-- **[unverified]**: background knowledge that wasn't checked here.
+**Source markers**
+- **[read]** read in full from the primary source. This covers:
+  - the BGC-Argo Chl QC manual v3.1;
+  - Euro-Argo D4.2 and D4.10;
+  - Xing et al. 2017;
+  - the GliderTools paper and code;
+  - the Southern Ocean glider paper (Frontiers 2017);
+  - the OceanGliders SOP source;
+  - Spray ERDDAP metadata and one full-resolution Spray mission file;
+  - our own repos.
+- **[snippet]** from search-result text only. Wiley (Mitchell 2024, Rollo
+  2020, Mayot 2017) blocks automated downloads, and seapoint.com,
+  calcofi.org, agu.confex.com, Optica and ResearchGate were not reachable.
+- **[ours]** our own analysis: fish-pace-datasets notes, issue #27, or the
+  Spray file check in Section 3.
 
 ## Short answer
 
-- **No single standard exists for gliders.** The OceanGliders Chl *a* SOP is
-  still a draft. It recommends a deep-offset ("dark count") correction "when
-  possible" but sets no depth window, statistic or time scale. Its Slocum,
-  Spray and Seaglider sections all say "input from expert needed" [read].
-- **The common practice** is to assume no Chl *a* at depth, estimate the
-  in-situ dark value from deep samples, and subtract it from the whole
-  profile. The choices that vary between groups are:
-  - **Statistic:** deepest value, minimum, median, mean, or a low percentile.
-  - **Depth window:** for example, 300–400 m, below 300 m, or below 600 m.
-  - **Time scale:** per profile, a running window, or per deployment.
-- **The closest thing to a standard comes from BGC-Argo**, not gliders. Argo
-  uses a deep-offset correction (Schmechtig et al.). Xing et al. (2017) showed
-  where it fails and proposed two alternatives: a "minimum-offset" method and
-  an FDOM-based method. Glider groups usually cite these.
-- **Spray:** I found no published Spray/CUGN dark-offset procedure. The one
-  CUGN chlorophyll climatology abstract describes calibrating with an offset
-  and gain fitted against MODIS-Aqua chlorophyll, not with a deep dark value
-  [snippet]. California Current Sprays in the IOOS DAC read 0.1–0.35 mg m⁻³
-  below 300 m, flat with depth and drifting within a deployment (our own
-  check, below).
-- **Slocum:** the ECO puck manufacturer dark count is applied first, then an
-  in-situ deep correction is added in delayed mode. Cetinić et al. (2009) is
-  the standard Slocum optics calibration reference. It found dark counts
-  depend on temperature [snippet].
-- **Why our subtraction fails (Section 7).**
-  - CUGN Sprays carry a Seapoint fluorometer, which has no factory dark, not
-    an ECO puck. The deep floor of ~0.15 is most likely part of Scripps'
-    offset-and-gain calibration, not a dark to remove again. This is
-    unconfirmed: ask CUGN or read the Spray processing metadata.
-  - When the deep value is about the size of the surface signal, groups
-    don't subtract a better dark. They either fit offset and gain together
-    against bottles or Argo, or keep only bins well above the offset. Our
-    rule of keeping only glider bins shallower than 100 m is the second
-    approach.
+1. **There is no glider standard.**
+   - The OceanGliders Chl *a* SOP (draft) says to subtract the mean deep
+     fluorescence "when possible", with no window, statistic or time scale.
+   - Its Slocum, Spray and Seaglider sections say "input from expert needed"
+     [read].
+2. **The de facto standard is BGC-Argo** (QC manual v3.1, July 2026) [read]:
+   - `CHLA_ADJUSTED = (FLUORESCENCE_CHLA − DARK'_CHLA) × SCALE_CHLA`,
+     subtracted at all depths, then NPQ, then `÷ PHYSIO_RATIO` (Sauzède 2025
+     look-up table, which replaced Roesler's factor of 2).
+   - **Dark = the profile minimum** of a 5-point running median (pressure
+     > 5 dbar) on profiles deeper than 950 dbar.
+   - The float dark is the median of the first 5 such minima, kept for the
+     float's life. Delayed mode may re-estimate it over the whole record,
+     with "a large running median filter when sensor drift is present"
+     (D4.2).
+   - **Argo dropped the deep-value dark** because it "leads to an
+     overestimation of the DARK correction which leads to negative value"
+     below the DCM, in OMZs and gyres (D4.2) [read].
+3. **Spray is a special case** [ours, from a full-resolution CUGN file]:
+   - CUGN Sprays carry a **Seapoint** fluorometer, not a WET Labs ECO.
+   - The Spray processing history logs a gain/offset calibration for oxygen
+     but **no calibration step for fluorescence**: only a bad-value flag
+     (`flagbad_fl(Min_Fl=0.05)`).
+   - So the published `chlorophyll_a` is the sensor's nominal conversion,
+     with **no dark removed and no fit to bottles or satellite**.
+   - In mission sp013-2022 the deep floor is ~0.32 mg m⁻³. It is flat with
+     depth, drifts 0.34 → 0.30 over the mission, never goes below 0.28, and
+     moves in 0.003 steps (single counts). That is an unremoved electronic
+     zero.
+   - Correction to the first version of this note: the floor is **not** an
+     offset that Scripps' calibration already accounts for.
+4. **Why our subtraction overcorrects is still open.**
+   - Subtracting the Spray floor is right in principle: Argo would do it.
+   - But issue #27 found that Spray surface readings in the clearest water
+     equal the deep floor. PACE and Argo there say Chl ≈ 0.07–0.1.
+   - So for these sensors either the response near zero is weak, or the
+     nominal Seapoint gain combined with the ECO-derived Sauzède ratio is
+     wrong.
+   - Published practice for this situation is to **fit offset and gain
+     together against reference data** (bottles, or Argo/satellite), or to
+     **use only bins well above the offset**. Our "glider bins < 100 m" rule
+     is the second option.
+5. **Most of what we did matches published practice** (Section 8):
+   - the below-300 m median;
+   - the running window for drift;
+   - subtracting before the Sauzède ratio;
+   - trying the profile minimum;
+   - checking the depth gradient;
+   - setting temperature aside;
+   - comparing against satellites.
+
+   The main differences:
+   - Argo uses the **profile minimum from ≥ 950 dbar profiles**, not a
+     below-300 m median.
+   - **Argo's whole chain (dark → factory scale → physiological ratio) is
+     calibrated for ECO sensors.** Applying the Sauzède ratio to Seapoint
+     data has no published basis.
 
 ## 1. Why the deep value isn't zero
 
-The ECO-type fluorometers on Slocum, Spray and Seaglider compute
-`Chl = SF × (counts − DC)`, with the scale factor SF and dark count DC from
-the factory [read, OceanGliders SOP sensors section]. The in-situ deep reading
-differs from the factory DC for several reasons:
+For ECO-type sensors, `Chl = SCALE × (counts − DARK)`, with both factors from
+the factory. The Argo manual lists why the in-situ dark differs from the
+factory value [read]: "changes in the sensor dark current when the sensor is
+integrated with the float, responses to pressure or temperature in the ocean,
+or aging of the sensor". It adds that "dissolved organic matter can provide
+significant fluorescence in the deep sea, especially in low oxygen waters".
 
-1. **Dark-count drift or mounting effects.** The factory DC is measured in the
-   lab with the detector taped over. The value in the water differs between
-   units, after integration and over time [snippet, IMOS; OOI forum].
-2. **Temperature dependence of the dark count** [snippet, Cetinić et al.
-   2009]. A deep, cold dark value may not equal the dark value in warm
-   surface water. Our pipeline note lists this as one possible reason why
-   subtracting the deep value overcorrects (Section 5).
-3. **Deep "red fluorescence" from non-algal matter (humic-like DOM).** This
-   signal rises with depth instead of staying constant. It is strong in
-   low-chlorophyll gyres and the Black Sea, and reported in low-oxygen water.
-   Here the deep-offset correction gives non-zero or negative values [snippet,
-   Xing et al. 2017; Black Sea BGC-Argo paper 2021].
+1. **Integration, drift, ageing, biofouling.** Argo handles these with an
+   in-situ dark and delayed-mode drift checks.
+2. **Temperature.** Xing et al. 2017 [read] say that LEDs emit more light in
+   colder water (Proctor & Roesler 2010), but "recently built fluorometers
+   and scattering sensors do not exhibit this temperature effect (Cetinić et
+   al. 2009; Sullivan et al. 2013; C. Roesler unpubl.). Therefore, in this
+   study, the temperature effect is ignored." Argo doesn't correct for
+   temperature either.
+3. **Deep "red fluorescence" (humic-like FDOM / non-algal matter).**
+   - It rises with depth below the Chl minimum.
+   - It is strong in the Black Sea (deep gradient 0.31 mg m⁻³ km⁻¹).
+   - It is moderate in subtropical gyres (0.014–0.018) and the Southern Ocean
+     (0.012).
+   - It is negligible in the Mediterranean and subpolar North Atlantic
+     (≤ 0) [read, Xing 2017 Table 2].
+   - Humic FDOM rises with AOU and is highest in North Pacific intermediate
+     water [snippet].
 
 ## 2. Methods in use
 
-| Method | What is subtracted | Who / where | Notes |
-|---|---|---|---|
-| Factory DC only | Manufacturer dark count | IOOS DAC real-time data; most raw glider data | No in-situ correction |
-| Deep offset, per profile | Deepest value or deep minimum of each profile | BGC-Argo heritage (Schmechtig et al.); many glider papers [snippet] | Simple. Fails when deep red fluorescence is present (Xing 2017) |
-| Minimum-offset (Xing et al. 2017) | Profile minimum below the DCM; values below the minimum set to 0 | BGC-Argo floats without a CDOM sensor | Partly fixes the deep-red problem; can bias surface values low [snippet] |
-| FDOM-based (Xing et al. 2017) | Regression of Chl fluorescence on FDOM below the Chl minimum, extrapolated up the profile | Floats/gliders with an FDOM sensor | Recommended by the OceanGliders SOP for checking deep red fluorescence [read] |
-| Deployment-wide deep percentile | 5th percentile between 300 and 400 m over the arrays passed in | GliderTools `fluorescence_dark_count` [read, code] | Negative values clipped to 0. No night filter. Backscatter uses 200–400 m. Applies only to deployments deeper than 300 m |
-| Deployment-wide deep median | Median below 600 m, per deployment | Seaglider dataset (NSF PAR record) [snippet] | |
-| Deep median below 300 m | Median fluorescence below 300 m | Southern Ocean glider study, Frontiers 2017 [snippet] | |
-| Mission minimum (delayed mode) | Factory DC, then the minimum Chl per profile across the mission | AlterEco North Sea Slocums, ESSD 2022 [snippet] | Shelf. Not usable in near-real-time |
-| Bottle / CTD intercalibration | Offset and gain from regression against HPLC or CTD-fluorometer casts | OceanGliders SOP, the main recommendation [read] | Needs samples at deployment and recovery. The SOP also asks for one full-depth cast just before recovery |
-| Satellite fit | Offset and gain fitted against MODIS-Aqua surface Chl (night, upper ~25 m) | CUGN Spray climatology abstract; a Seaglider study [snippet] | The offset is absorbed into the fit, so no deep assumption is needed |
+| Method | Dark estimate | Time scale | Who | Status |
+|---|---|---|---|---|
+| Argo RT (current) | Profile minimum of a 5-pt running median, P > 5 dbar, profiles > 950 dbar | Median of the first 5 profile minima, then fixed | BGC-Argo manual v3.1 | [read] |
+| Argo DM "Median" method | Minima of 5-pt running-median-filtered profiles deeper than 800 dbar | Median over the whole float life; large running median if drift | Euro-Argo D4.2 | [read] |
+| Old Argo RT (pre-2021) | Deep values | Per profile | Schmechtig et al. 2014 | Replaced: overcorrected [read] |
+| Deep offset (DO) | "Generally the deepest value from the profile" | Per profile | Xing 2011, 2014; Guinet 2013 (cited in Xing 2017) | [read] |
+| Minimum offset (MO) | Profile minimum, and FChla set to 0 below the minimum | Per profile; a robust value over the float life if no drift | Xing 2017, for platforms without FDOM | [read] |
+| FDOM-based | Regression of FChla on FDOM over 400–1000 m, subtracted at all depths | Per profile | Xing 2017 | [read] |
+| Median below 300 m | Median fluorescence below 300 m | Per deployment | Southern Ocean gliders (ECO BB2Fl), Frontiers 2017 | [read] |
+| Deep percentile, 300–400 m | Paper: "95th percentile between 300 and 400 m". Code default: 5th percentile | Arrays passed in (deployment) | GliderTools, Gregor et al. 2019 | [read]; the paper and code disagree |
+| Median below 600 m | Median | Per deployment | Seaglider dataset (NSF PAR) | [snippet] |
+| Median 150–180 m | Median | — | Mitchell et al. 2024, Gulf of Maine Slocums | [snippet, via issue #27] |
+| Tuned dark | Dark set 8% below factory so that readings are 0 below 150 m | Per deployment | Rollo et al. 2020, Iberian margin glider | [snippet] |
+| Mission minimum | Factory dark, then the minimum Chl per profile across the mission | Mission | AlterEco North Sea Slocums, ESSD 2022 | [snippet] |
+| Deep median 950–1000 m + HPLC regression | Median 950–1000 m | Per profile | Mayot et al. 2017 (DEWEX gliders) | [snippet] |
+| Bottle regression, no dark | Offset and gain fitted to bottles | Deployment | OceanGliders SOP main recommendation; Mayot 2017; Spray (Rudnick slides: "calibrate by profiling next to CalCOFI stations") | [read] SOP; [snippet] others |
 
-GliderTools details [read, `glidertools/optics.py`]:
-- The fluorescence function's docstring says "calculated from the
-  user-defined percentile between 300 and 400m". The default is
-  `percentile=5`. A search summary quoting the paper says "95th percentile";
-  check the Gregor et al. (2019) paper if it matters.
-- It works on flat arrays with no dive index, so passing a whole deployment
-  makes it deployment-wide.
-- `find_bad_profiles` is a separate per-dive screen. It flags dives whose
-  deep median is far above the mean across dives.
+**Glider bottle-calibration details** [read]:
+- **GliderTools:** Huber regression against bottles with "the y-intercept
+  forced to zero". The paper adds that the approach "requires the user to not
+  fit the intercept as doing so will result in anomalously high (~0.1 mg m⁻³)
+  chlorophyll values at depth (>200 m)". It suggests a power law as an
+  alternative.
+- **Southern Ocean gliders (2017):**
+  - They dark-corrected with the median below 300 m, then regressed against
+    83 bottle samples.
+  - Result: slope 4.12, intercept −0.21, r² 0.66. The factory calibration
+    read ~4× too high.
+  - They applied the slope only.
 
 ## 3. Spray specifics
 
-- **CUGN Sprays carry a Seapoint Chlorophyll Fluorometer (SCF), not a WET Labs
-  ECO puck** [snippet]. Sources: the spraydata.ucsd.edu mission catalogue
-  pages (e.g. sp014 2010, sp013 2022), the CeNCOOS DAC record for sp028
-  (2026), and Zaba et al. 2021 (JGR).
-  - The Slocums and Seagliders in our table mostly carry ECO pucks.
-  - So the Spray-vs-Slocum split in deep offset (median 0.159 vs 0.033,
-    issue #27) is also a split by sensor make, and by how each group turns
-    the signal into mg m⁻³.
-- **How Seapoint data are converted** [snippet]:
-  - The SCF outputs an analog voltage. The Seapoint and Sea-Bird
-    (Application Note 54) conversion is `Chl = V × range/5 + offset`.
-  - The user sets the offset after calibration, and the manual says the
-    offset voltage scales with the selected gain.
-  - The manual calls its sensitivities "nominal" and says users should
-    calibrate before making quantitative measurements.
-  - So for a Seapoint there is no factory "dark count" in the ECO sense.
-    Whatever offset Scripps applies is their choice of calibration.
-- **What the published product looks like** [snippet]:
-  - CUGN describes `chlorophyll_a` only as "estimated from fluorescence
-    measurements". The one CUGN fluorescence climatology abstract (AGU OSM
-    2020) mentions an offset and gain against MODIS-Aqua.
-  - A 2026 Line 56 DAC record lists a range of 0.126–1.278 mg m⁻³, so its
-    lowest value is about the deep offset seen in our data.
+**What the published Spray chlorophyll is** [read, spraydata.ucsd.edu
+full-resolution file `SPRAY-FRSQ-22501301-sp013-20220513T1730.nc` and the
+CUGN Line 56 ERDDAP `.das`]:
+- The fluorometer metadata (`instrument_fchl`) gives maker "Seapoint
+  Sensors, Inc." and model "Seapoint chlorophyll fluorometer".
+  - CUGN uses the same sensor across missions (mission catalogue pages, sp014
+    2010 onward) [read/snippet].
+  - Only the comment "Chlorophyll-a concentration estimated from fluorescence
+    measurements" describes the conversion. No calibration attributes are
+    given.
+- **The processing `history` has no fluorescence calibration step.** It logs
+  `calox(..., Gain=1.0689, Offset=-0.0567)` for oxygen, but for fluorescence
+  only `flagbad_fl(Ctd_Bad=7, Min_Fl=0.05)`.
+- **The values carry an electronic zero:**
+  - minimum 0.282 mg m⁻³ over 268,862 good samples, and none ≤ 0;
+  - step size 0.003 (one A/D count);
+  - QC-4 samples are 0.0 (sensor off).
+- **Depth structure** (median, mg m⁻³):
 
-- Spray gliders in the CUGN profile to 500 m or to the bottom
-  [snippet, Rudnick et al. 2017 climatology]. The fluorometer excites at about
-  470 nm and measures at 685 nm [snippet, AGU OSM 2020 abstract "A Climatology
-  of Chlorophyll Fluorescence in the California Current Region"]. That
-  abstract describes calibrating with an offset and gain against MODIS-Aqua.
-  I couldn't read the abstract to see whether the offset is a deep dark value.
-- Davis et al. (2008, L&O 53, "Glider surveillance of physics and biology in
-  the southern California Current System") is the early Spray fluorescence
-  reference. I found no dark-offset method stated in it [snippet only].
-- No IOOS DAC or Spray ERDDAP metadata could be read here
-  (`spraydata.ucsd.edu` and `erddap.cencoos.org` are blocked). Their
-  `instrument_fluorometer` and `chlorophyll` attributes are the next things to
-  check.
-- **Our own measurements** [read, fish-pace-datasets `chla-z-glider.md`]:
-  - California Current Sprays read 0.09–0.34 mg m⁻³ from 150 to 500 m. The
-    values are flat with depth and drift within a deployment (sp020: 0.28 →
-    0.17 → 0.20).
-  - East Coast Sprays and the Slocum ru26d read 0.03–0.10.
-  - A flat, drifting offset suggests a sensor or calibration offset more than
-    deep red fluorescence, which would rise with depth. Plotting deep profiles
-    to 500 m would test this.
+  | Depth | 0–10 m | 50–100 m | 100–200 m | 200–300 m | 300–400 m | 400–510 m |
+  |---|---:|---:|---:|---:|---:|---:|
+  | Median Chl | 0.82 | 0.35 | 0.315 | 0.318 | 0.321 | 0.324 |
 
-## 4. Slocum specifics
+  - The minimum sits at 100–200 m, ~0.01 below the 400–500 m value.
+  - The rise with depth is ~0.01 per 300 m, the same sign and size as issue
+    #27's deep slope.
+- **Drift over the mission:** median below 300 m was 0.342, 0.324, 0.312 and
+  0.303 for days 0–20, 20–40, 40–60 and 60–80. Its correlation with deep
+  temperature is r = 0.42, while deep temperature barely changes (6.7 → 6.3
+  °C).
+- **What a Seapoint offset is** [snippet]:
+  - The SCF outputs a voltage, converted as `Chl = V × range/5 + offset`.
+  - The manufacturer's sensitivities are "nominal", and users are told to
+    calibrate.
+  - The offset voltage scales with the gain setting.
+  - There is no factory dark in the ECO sense, and no
+    Roesler/Sauzède-type global correction exists for Seapoint sensors.
+- **Context:**
+  - The CUGN repeats 0–500 m dives on CalCOFI lines 66.7, 80 and 90 [read].
+  - Rudnick's slides say sensors are calibrated "by profiling next to CalCOFI
+    stations" [snippet].
+  - An AGU OSM 2020 abstract mentions an offset + gain against MODIS for a
+    fluorescence climatology [snippet]. That is a research product, not the
+    published data, which carry no such step (history above).
 
-- Cetinić et al. (2009, Optics Express, "Calibration procedure for Slocum
-  glider deployed optical instruments") is the standard reference [snippet].
-  - Field-derived scale factors were higher than factory values.
-  - Dark counts varied with temperature.
-  - The in-situ method it describes is to subtract deep-water values, using
-    `SF × (output − dark counts)`.
-- Rutgers / IOOS DAC Slocum data carry only a QARTOD gross-range flag. No
-  in-situ dark correction is documented in the DAC files [read, our
-  pipeline note].
-- Shelf Slocums often never reach 300 m, so a deep-offset correction isn't
-  possible. Options there:
-  - the mission minimum (AlterEco);
-  - bottle intercalibration;
-  - leaving the factory DC unchanged.
-- Mitchell et al. (2024, L&O Methods, Gulf of Maine Slocums, NPQ correction)
-  includes a dark-count step. I couldn't read its exact rule [snippet].
-- A study of ECO puck stability on long-term gliders found scale factors
-  stable across missions. It recommends the Roesler et al. (2017) factor-of-2
-  bias correction at the user level [snippet].
+**What this means for us:** the floor in our DAC data (CA Spray median ~0.16,
+up to 0.35) is the raw Seapoint electronic zero. It differs per unit and drifts
+within a mission. In principle it should be removed, as Argo removes an ECO
+dark. The open problem is the surface (Section 7).
 
-## 5. BGC-Argo, the reference most glider work follows
+## 4. Slocum and other ECO-based gliders
 
-- **Order:** dark (deep-offset) correction, then the NPQ correction, then the
-  slope (gain) correction. The slope correction was the Roesler et al. (2017)
-  factor of 2, now regional factors (Sauzède) [snippet; the Argo manual was
-  not readable].
-- **BGC-Argo QC manual for Chl-a, v3.1, July 2026** (doi:10.13155/35385).
-  These details come from Eli's reading of the manual in issue #27 and from
-  search snippets of the manual and the ADMT24 report:
-  - `CHLA_ADJUSTED = (FLUORESCENCE_CHLA − DARK'_CHLA) × SCALE_CHLA`, then NPQ,
-    then `÷ PHYSIO_RATIO` (Sauzède 2025). The dark is subtracted at every
-    depth.
-  - **Real-time dark:** for each profile deeper than 950 dbar, take the
-    minimum of a running median of fluorescence above 5 dbar. The float's dark
-    is the median of the first 5 such minima, kept for the float's life. It
-    is flagged if it differs from the factory dark by more than 25%.
-  - **Delayed mode:** the dark may be re-estimated from the whole record,
-    including drift.
-  - **Why it changed:** Argo moved from "deep value" to "profile minimum"
-    because deep fluorescence isn't zero in low-oxygen water.
-- **Euro-Argo RISE D4.2** (2022, zenodo 10.5281/zenodo.7369043) [snippet]:
-  - The earlier deep-value dark overcorrected and produced negative values.
-  - It recommends a "median" method for delayed mode as "more stable and
-    less subject to overcorrection".
-- **Euro-Argo RISE D4.10** [snippet]:
-  - BGC-Argo floats overestimate low Chl relative to satellites.
-  - The largest uncertainty in the lowest-Chl biome is attributed to the
-    dark correction.
-  - So even for Argo, with darks of ~0.01, the dark dominates the error in
-    clear water.
-- **Xing et al. (2017)**, L&O Methods 15:80–93, doi:10.1002/lom3.10144 [snippet]:
-  - Uses the minimum-offset method when the deep Chl fluorescence gradient
-    is larger than 0.01 mg m⁻³ km⁻¹. Otherwise the deep-offset method is
-    fine.
-  - Uses the FDOM method when a CDOM sensor is present.
-  - A PDF copy is hosted at `pace.oceansciences.org/docs/lom310144.pdf`.
+- **Standard reference:** Cetinić et al. 2009, Optics Express [snippet]:
+  - field scale factors higher than factory;
+  - dark counts temperature-sensitive in that generation;
+  - in-situ dark from deep water.
 
-## 6. What our pipeline does now
+  Xing 2017 cites Cetinić 2009 as showing that newer sensors lack the
+  temperature effect [read].
+- **IOOS DAC Slocum data:** factory dark only, with QARTOD gross-range flags
+  [ours].
+- **Shelf Slocums** often never reach 300 m. The options are a mission
+  minimum (AlterEco), bottles, or the factory dark.
+- **Long-term stability:** an ECOPuck stability study found scale factors
+  stable across missions and recommends the Roesler factor of 2 at the user
+  level [snippet].
+- **Our data:** Slocum deep readings are small (median 0.033; ~0.05 in Pacific
+  NW/OOI water) [ours]. They behave like Argo ECO darks, so the Argo chain
+  applies directly.
 
-From fish-pace-datasets release `2026_11_26` and `claude/notes/chla-z-glider.md` [read]:
+## 5. BGC-Argo in detail (manual v3.1, D4.2, D4.10) [read]
 
-- **`dark_offset`:** a centred 3-day running median of all QC-passing
-  `CHLA_FLUOR` samples below 300 m, with at least 10 samples per window. It
-  uses samples, not per-profile medians, because real-time Slocum files have
-  about 2 deep samples per profile. It is NaN for deployments that never
-  reach 300 m.
-- **Not subtracted.** On the first 20 deployments, subtracting it raised the
-  night PACE/glider ratio from 1.19 to 1.99 (Argo is about 1.25). The note's
-  candidate causes, none tested:
-  - the temperature dependence of the dark count;
-  - a dark value already removed from the published CHLA;
-  - Sauzède plus the dark correction overcorrecting.
-- **`deep_offset_flag`:** set where the deep reading is above 0.2 mg m⁻³
-  below 300 m (mostly California Sprays). The hackweek run drops these rows
-  (issue #27). The fix is deferred to fish-pace-datasets issue #19.
-- **How this compares with the literature:**
-  - The window and statistic are within the usual range: GliderTools uses
-    300–400 m and the 5th percentile, Argo the deep median.
-  - Keeping the offset as a column is defensible, since the SOP gives no
-    standard.
-  - If it is subtracted later, apply it before the Sauzède ratio (the Argo
-    order), as the pipeline note says.
+**Real-time dark (manual §3.2.1):**
+- The deep-value assumption "does not hold in certain oceanic regions, for
+  example where oxygen concentrations at depth are low (e.g., Xing et al.,
+  2017, Wojtasiewicz et al., 2020). Instead, the new recommendation is that
+  the minimum fluorescence value of a given profile be used."
+- Profiles qualify only if `Depth_Deepest_Obs > 950 dbar` (Test 3).
+- `iDARK_CHLA = MIN(RUN_MED(FLUORESCENCE_CHLA(PRES > 5 dbar)))`, window 5 at
+  Coriolis.
+- Before 5 qualifying profiles exist, a preliminary median is used, or the
+  factory dark.
+- **Test 5:** `|FLOAT_DARK − DARK_factory| < 0.25 × DARK_factory`. Otherwise
+  `FLOAT_DARK_CHLA_QC = 3`, and the whole profile's `CHLA_ADJUSTED_QC` is
+  set to 3. The dark is still applied: a large departure flags the data
+  rather than excluding it.
 
-## 7. Why subtracting the deep value overcorrects, and how others handle it
+**Delayed mode (manual §4.2.1; D4.2 §3.2.1):**
+- "In delayed mode, it is possible to use information from the entire life of
+  the float."
+- D4.2's "Median" method:
+  1. use profiles deeper than 800 dbar;
+  2. apply a 5-point centred running median;
+  3. take each profile's minimum;
+  4. take the median of the minima.
+- It gives slightly lower darks than the old RT method and "less negative
+  values below the DCM".
+- Recommended: "a large running median filter when sensor drift is present".
 
-Recap of what issue #27 established (2026-11-26):
-- Subtracting the deep value takes the night PACE/glider ratio from ~1 to
-  1.6–24, worst in the clearest water. That is the signature of too large an
-  additive offset.
-- The deep reading barely changes with depth from 300 to 1000 m, about 1/6 of
-  what a temperature-driven dark would need. So temperature is unlikely.
-- Slocums in the same Pacific water read ~0.05, so deep FDOM in the water is
-  unlikely to explain the Spray values.
-- Argo in the same box agrees with PACE.
+**Scale:**
+- Roesler et al. 2017 found WET Labs ECO sensors overestimate Chl ~2× on
+  average, with ~8-fold regional variation.
+- v3.1 replaces the factor 2 with `PHYSIO_RATIO` from the Sauzède et al. 2025
+  look-up table (default 2).
+- **The manual's scope is ECO/MCOMS sensors at 470/695 nm.**
 
-What the literature offers for this situation:
+**Satellite comparison (D4.10):**
+- Uses OC5 and GSM matchups for DMQC.
+- "BGC-Argo floats appear to overestimate low chlorophyll concentrations."
+- Delayed-mode dark + NPQ correction **improved** agreement with satellites
+  at low Chl. The slope rose from 0.4 to 0.6 against OC5 and from 0.7 to 0.9
+  against GSM.
+- In the trade-wind (lowest-Chl) biome, Argo's error is 0.03 mg m⁻³. "The
+  relatively high uncertainties for BGC-Argo can be explained by the error
+  induced by the dark correction."
+- For ECO floats, then, dark correction moves data toward satellites. For
+  CA Sprays it moved data away from PACE (issue #27). This points to a
+  sensor-specific problem, not a flaw in the general method.
 
-| Explanation | Evidence for / against in our data | What others do |
+**Xing et al. 2017 recommendations (p. 91):**
+1. Deploy a DOM fluorometer alongside the Chl sensor and profile to at least
+   1000 m.
+2. Without FDOM, check the deep FChla gradient.
+   - If it is negligible (< 0.01 mg m⁻³ km⁻¹), the deep offset is fine.
+   - Otherwise use the minimum offset and set FChla to 0 below the minimum.
+   - Minima "should be recorded for a range of profiles … and, assuming the
+     sensor does not drift, use a robust value over the life of the float."
+3. Error of DO vs MO against the FDOM reference (Table 3):
+   - Black Sea: 0.102 vs 0.006 mg m⁻³;
+   - subtropical gyres: 0.010–0.013 vs 0.003–0.004;
+   - Mediterranean and subpolar North Atlantic: about equal.
+4. Caveat: MO "provides the same profile as the deep-offset correction above
+   the minimum of FChla, thus the very low even negative surface values may
+   appear in some specific regions (e.g., the subtropical waters)".
+
+## 6. What our pipeline does now [ours]
+
+From fish-pace-datasets release `2026_11_26`, `claude/notes/chla-z-glider.md`,
+and issue #27:
+- **`dark_offset`:** a centred 3-day running median of QC-passing
+  `CHLA_FLUOR` samples below 300 m, with at least 10 samples per window.
+  - It uses samples rather than per-profile medians because real-time
+    Slocums have ~2 deep samples per profile.
+  - It is NaN if the deployment never reaches 300 m (138 of 280
+    deployments).
+- **Not subtracted.** Subtracting raised the night PACE/glider ratio from
+  1.19 to 1.99 (Argo ~1.25), and in CA clear water up to 24×.
+- **`deep_offset_flag`:** deep reading > 0.2. Flagged rows are dropped in
+  the hackweek runs.
+- **Issue #27 tests:**
+  - Argo profile minimum vs deep value: nearly the same. The profile minimum
+    ≈ the deep value in these data.
+  - Deep slope from 300 to 1000 m: +0.0012 per 100 m in the CA Current. That
+    is ~1/6 of what a temperature dark would need, so temperature was set
+    aside.
+  - The deep offset by platform: Spray median 0.159, Slocum 0.033, Seaglider
+    0.048.
+  - Refits that drop Sprays or offsets > 0.1 helped only a little.
+  - Dropping glider bins ≥ 100 m recovered Argo-level pooled skill.
+
+## 7. The open problem: why subtraction overcorrects the Spray surface
+
+Facts:
+- The Spray floor is an unremoved electronic zero (Section 3).
+- In CA clear water at night, the Spray surface ≈ the floor (0.164 vs 0.159,
+  issue #27), while PACE and Argo (same box) say Chl ≈ 0.07–0.1.
+- A DCM is clearly visible (0.39 at ~80 m), so the sensor responds.
+
+| Explanation | Evidence | Literature |
 |---|---|---|
-| **A. The offset is part of the operator's calibration, not a dark.** The Seapoint has no factory dark. If Scripps converts V → Chl with an offset and gain (the AGU 2020 abstract mentions an offset + gain fit to MODIS), the published deep value is that offset, and the surface is already calibrated through it | Fits: the issue is specific to Spray; the deep floor (~0.13–0.16) matches the DAC range minimum (0.126); the surface matches PACE without subtraction; the deep value is flat with depth. **Not confirmed**: I couldn't read the CUGN processing docs | Treat each data provider's Chl as already calibrated. Don't apply a second dark. Mask deep bins instead. This is our current release choice |
-| **B. Deep non-algal (FDOM / "red") fluorescence** that is absent at the surface because it is photobleached | Partly fits the shape (surface ≈ deep in clear water) but not the platform split. Humic-like FDOM does rise with AOU and peaks in North Pacific intermediate water [snippet] | Xing et al. 2017: minimum-offset, or the FDOM-based correction. The OceanGliders SOP says to check with an FDOM sensor |
-| **C. A temperature- or pressure-dependent dark** (Proctor & Roesler 2010; Cetinić 2009) | Ruled out as the main cause by the depth-slope test in #27 | Usually ignored. WET Labs quotes ~10% coefficient change over 0–28 °C; IMOS cites < 1% dark drift over 2–35 °C [snippets] |
-| **D. Dark-count drift over a deployment** | Present (sp020 0.28 → 0.17 → 0.20), but it doesn't explain the surface | Running-window dark (our 3-day median), or delayed-mode drift fit (Argo DM) |
+| **A. The nominal Seapoint gain and the ECO-derived Sauzède ratio don't fit; the surface agreement without dark is two errors cancelling** | No published calibration chain exists for Seapoint → Chl → physiological ratio. Without the dark, the PACE/glider ratio is flat at ~1 across Chl bins (#27), as if offset and gain were jointly tuned by chance. With the dark it climbs from 1.6 to 24, so a gain change alone can't fix it | The Southern Ocean glider study's bottle fit gave slope 4.1 and intercept −0.21: factory calibrations can be far off in both. The SOP and GliderTools recommend a bottle regression |
+| **B. Deep red fluorescence (FDOM) adds to the deep floor, so the deep floor exceeds the true zero** | The Spray minimum sits at 100–200 m, ~0.01 below 400–500 m, and the deep slope is positive (Section 3; #27). That is the Xing shape, but it accounts for only ~0.01–0.02 of a 0.15 gap. Slocums in the same water read ~0.05 | Xing 2017 MO / FDOM methods; Argo uses the profile minimum. Expected effect: ≤ 0.02 here |
+| **C. Temperature- or pressure-dependent dark** | Deep slope ~1/6 of what is needed (#27). The sp013 deep floor tracks deep temperature weakly (r 0.42) over a tiny range | Xing 2017: newer sensors don't show it; Argo ignores it. Not supported |
+| **D. Non-linear or low Seapoint response near zero** (e.g. an offset that depends on signal level, or electronics) | Would explain surface ≈ floor at Chl 0.07. Untested; no literature found | None found. Would need bench data or a CalCOFI comparison |
 
-Practices for a deep reading that can't be subtracted:
-- **Tune the dark so that deep = 0 below a depth.** Rollo et al. 2020 (JGR,
-  Iberian margin glider) set the dark 8% below the factory value so that
-  readings were 0 below 150 m [snippet]. This works only if the offset is
-  really a dark.
-- **Recalibrate with offset + gain against bottles or satellites, so the
-  intercept is fitted, not assumed.**
-  - Mayot et al. 2017 (DEWEX gliders): deep median at 950–1000 m, then a
-    regression against HPLC, matched on density [snippet].
-  - GliderTools: Huber regression against bottles, with the intercept forced
-    to zero after dark removal [snippet].
-  - The Seaglider study cited in Section 2: night 0–25 m vs MODIS-Aqua
-    [snippet].
-  - Rudnick (SIO slides): Sprays are calibrated by profiling next to CalCOFI
-    stations [snippet].
-  - For us, a per-deployment night-time fit of glider Chl against Argo or
-    bottles (not PACE, to avoid circularity) would estimate gain and offset
-    together.
-- **Leave the surface uncorrected and mask offset-dominated bins.**
-  - Argo flags or discards data where the signal is near the dark.
-  - Issue #27 found a depth rule (glider bins < 100 m) recovers Argo-level
-    skill, and it works for the 138 deployments with no dark value.
-- **Treat the dark as a source of uncertainty in clear water.** Euro-Argo
-  D4.10 attributes most low-Chl error to the dark. Report a per-deployment
-  dark uncertainty instead of forcing a correction.
+Most likely: A, with B as a small extra term. A and D both imply that **the
+dark and the gain must be fitted together against reference Chl**, not
+estimated separately.
 
-Bottom line: no paper I found solves "deep offset ≈ surface signal" with a
-better dark estimate. Groups either fit offset and gain together against
-reference data, or keep only bins where the signal is well above the offset.
-Our `< 100 m` rule is the second approach.
+## 8. Our approach vs published practice
 
-## 8. Suggested next checks
+| What we did | Matches | Differs from | Comment for refinement |
+|---|---|---|---|
+| Dark from samples below 300 m | Southern Ocean gliders 2017 ("median fluorescence below 300 m"); GliderTools (300–400 m); old Argo RT (deep values) | Current Argo: profile minimum on ≥ 950 dbar profiles; D4.2: minima of profiles > 800 dbar | Sprays reach only 500 m, so the Argo depth test can't be met; Argo keeps the factory dark when profiles are too shallow. Spray minima sit ~0.01 below the deep value, so switching to the minimum changes little (#27 agrees) |
+| Median statistic | D4.2 "Median" method; Southern Ocean 2017 | GliderTools percentile (5th in code, "95th" in the paper) | Fine. A robust statistic is the consensus |
+| 3-day running window | D4.2: "large running median filter when sensor drift is present"; Xing: a robust value over the float life if no drift | Argo RT: one fixed dark from the first 5 profiles | Drift is real on Sprays (sp013 0.34 → 0.30; sp020 0.28 → 0.17 → 0.20), so a running window is justified. Consider a longer window (e.g. 10–15 days) to cut noise; Argo prefers stability |
+| Keep the dark as a column; flag > 0.2 | Argo Test 5 flags a dark that differs > 25% from factory, with QC 3 for the whole profile | Argo still subtracts the dark when flagged | No factory dark exists for Seapoint, so a fixed threshold is our only option. Keeping both raw and corrected columns is good DMQC practice |
+| Subtract before the Sauzède ratio (planned) | Argo order: dark → scale → NPQ → physiological ratio | — | Correct order. But the Sauzède ratio is defined for ECO sensors; applying it to Seapoint data has no published basis |
+| Profile-minimum test | Argo v3.1 RT; Xing MO; D4.2 | Xing MO also sets values below the minimum to 0 | Done in #27; little change, consistent with Xing (MO ≈ DO where the minimum is near the profile bottom) |
+| Deep-gradient check (+0.0012 per 100 m ≈ 0.012 per km, CA) | Xing's test: DO is valid if the deep gradient is < 0.01 mg m⁻³ km⁻¹ | — | **CA and Pacific NW are just above Xing's threshold**, similar to Xing's subtropical gyres (0.014–0.018). By Xing, the minimum offset is preferred there, but the expected difference is only ~0.01 |
+| Set temperature aside | Xing 2017 ignores temperature for modern sensors; Argo has no temperature term | Proctor & Roesler 2010; Cetinić 2009 (older sensors) | Supported by the literature for ECO. Not documented for Seapoint, but our data argue against it too |
+| Night comparison against satellite (PACE) and Argo | D4.10 uses satellite matchups (OC5, GSM) for Argo DMQC | D4.10 found dark correction improved agreement; ours made it worse for Sprays | The contrast is evidence of a Spray-specific calibration problem (Section 7 A/D), not a flaw in dark correction itself |
+| Drop glider bins ≥ 100 m (or where fluorescence < k × dark) | D4.10: the dark is the dominant error at low Chl; Xing MO zeroes data below the minimum | Argo doesn't mask by depth; it flags | No published standard for masking. A defensible statement is that bins where the dark is a large share of the signal carry dark-dominated error (D4.10). A signal-to-dark rule is closer to Argo-style QC than a fixed depth; a depth rule is needed where no dark exists |
+| Not subtracting the dark for Sprays | — | All published methods subtract a dark | Only defensible together with a reference calibration showing that raw Spray values match Chl (they do vs PACE/Argo in #27). Better: fit offset + gain per sensor type against Argo/CalCOFI (Section 9) |
 
-1. **Settle explanation A (highest value).** Check what the published Spray
-   `chlorophyll_a` already contains:
-   - The full-resolution "science quality" Spray files
-     (spraydata.ucsd.edu/catalog/frsq_*) or the DAC `instrument_fluorometer`
-     attributes may give the calibration equation or a raw voltage.
-   - Otherwise ask the CUGN group (Rudnick lab, Scripps) whether an offset is
-     applied, and whether it is fitted to satellite or CalCOFI chlorophyll.
-   - If the offset is already applied, subtracting a deep dark double-counts
-     it.
-2. **Per-deployment offset + gain fit against Argo or CalCOFI bottles**
-   (CalCOFI lines 66.7, 80, 90 overlap CUGN), not PACE. If the fitted
-   intercept is ~0 and the gain is ~1, the published Spray Chl is already
-   calibrated.
-3. **For explanation B:** check whether any Slocum FLBBCD deployments in the
-   California Current carry a CDOM channel, and whether it covaries with the
-   deep Chl reading.
-4. Read Xing et al. (2017), the Argo manual's dark section and Euro-Argo D4.2
-   in full. All three need network access this session doesn't have.
+## 9. Suggested next steps (ordered)
+
+1. **Fit offset and gain together for Sprays against reference Chl**, as in
+   bottle regressions (SOP, GliderTools, Southern Ocean 2017, Mayot 2017):
+   - **Reference:** CalCOFI bottle Chl on lines 66.7/80/90 (CUGN runs the same
+     lines, and Rudnick calibrates "by profiling next to CalCOFI stations"),
+     or night Argo `CHLA_ADJUSTED` in the same box. Use PACE only as a check,
+     to avoid circularity.
+   - **Model:** `Chl_ref = g × (CHLA_spray − d)`. Free `d` vs `d` fixed at
+     `dark_offset`: if the free fit gives `d ≈ dark_offset` with a larger
+     `g`, explanation A holds.
+   - Fit per deployment or per sensor serial number. The Spray file gives the
+     model but not the serial; check the DAC `instrument_fluorometer`
+     attributes.
+2. **Don't apply the Sauzède ratio to Spray data** without a reference fit.
+   It is calibrated for ECO factory scales.
+3. **For ECO gliders (Slocum, Seaglider), adopt the Argo chain as is:**
+   - profile-minimum dark (or a below-300 m median where the minimum ≈ the
+     deep value);
+   - a running window for drift;
+   - subtract at all depths, then the Sauzède ratio.
+
+   Their darks are small (median 0.03–0.05), so this should behave as it
+   does for Argo. Check against PACE as D4.10 does.
+4. **Keep a signal-to-dark mask in the paper's QC**, citing D4.10 for why
+   dark-dominated bins are unreliable. Keep the < 100 m depth rule for
+   deployments with no dark.
+5. **If FDOM channels exist** (Slocum FLBBCD in the CA Current), test Xing's
+   FDOM method to bound explanation B.
+6. **Contact CUGN (Rudnick lab, Scripps)** for the Seapoint calibration
+   procedure and per-unit offsets. The data files document none.
 
 ## Sources
 
-Read in full:
-- OceanGliders Chl *a* SOP source:
-  [github.com/OceanGlidersCommunity/Chla_SOP](https://github.com/OceanGlidersCommunity/Chla_SOP)
-  (sections `chla_dmqc.md`, `chla_mission_execution.md`,
-  `chla_sensors_integration.md`, `chla_post_recovery.md`; rendered at
-  oceangliderscommunity.github.io/Chla_SOP)
-- GliderTools `optics.py`:
-  [github.com/GliderToolsCommunity/GliderTools](https://github.com/GliderToolsCommunity/GliderTools/blob/master/glidertools/optics.py)
-- [fish-pace/fish-pace-datasets#18](https://github.com/fish-pace/fish-pace-datasets/pull/18),
+Read in full (primary):
+- BGC-Argo QC manual for chlorophyll-a, **v3.1, 1 July 2026**, Schmechtig et
+  al., doi:10.13155/35385:
+  <https://archimer.ifremer.fr/doc/00243/35385/132386.pdf>
+- Euro-Argo RISE D4.2, "Recommendations for enhancement of CHLA QC methods":
+  <https://www.euro-argo.eu/content/download/157287/file/D4.2_v1.0.pdf>
+- Euro-Argo RISE D4.10, "Report on use of remote sensing to improve delayed
+  mode QC": <https://www.euro-argo.eu/content/download/157290/file/D4.10_v1.1.pdf>
+- Xing et al. 2017, L&O Methods 15:80–93, doi:10.1002/lom3.10144
+  (PDF: <https://pace.oceansciences.org/docs/lom310144.pdf>)
+- Gregor et al. 2019, GliderTools, Front. Mar. Sci.:
+  <https://www.frontiersin.org/articles/10.3389/fmars.2019.00738/full>;
+  code: <https://github.com/GliderToolsCommunity/GliderTools/blob/master/glidertools/optics.py>
+- Southern Ocean glider optics, Front. Mar. Sci. 2017:
+  <https://www.frontiersin.org/journals/marine-science/articles/10.3389/fmars.2017.00034/full>
+- OceanGliders Chl *a* SOP source: <https://github.com/OceanGlidersCommunity/Chla_SOP>
+- Spray: mission catalogue <https://spraydata.ucsd.edu/catalog/frsq_22501301/>;
+  full-resolution file
+  <https://spraydata.ucsd.edu/data/frsq/mission_nc_traj_prof/SPRAY-FRSQ-22501301-sp013-20220513T1730.nc>;
+  CUGN Line 56 metadata <https://spraydata.ucsd.edu/erddap/tabledap/binnedCUGN56.das>
+- Ours: [fish-pace/fish-pace-datasets#18](https://github.com/fish-pace/fish-pace-datasets/pull/18),
   release [2026_11_26](https://github.com/fish-pace/fish-pace-datasets/releases/tag/2026_11_26),
-  [`claude/notes/chla-z-glider.md`](https://github.com/fish-pace/fish-pace-datasets/blob/main/claude/notes/chla-z-glider.md)
-- [fish-pace/2026-go-bgc-hackweek#27](https://github.com/fish-pace/2026-go-bgc-hackweek/issues/27)
+  [`claude/notes/chla-z-glider.md`](https://github.com/fish-pace/fish-pace-datasets/blob/main/claude/notes/chla-z-glider.md),
+  [fish-pace/2026-go-bgc-hackweek#27](https://github.com/fish-pace/2026-go-bgc-hackweek/issues/27)
 
-Added in the second pass (search snippets only):
-- Seapoint SCF manual: <http://www.seapoint.com/pdf/scf_um.pdf>;
-  Sea-Bird Application Note 54: <https://calcofi.org/downloads/Instrument%20Manuals/SeaBird/Seapoint_appnote54.pdf>
-- Spray mission catalogue (Seapoint SCF listed): <https://spraydata.ucsd.edu/catalog/frsq_22501301/>
-- Zaba et al. 2021, JGR: <https://agupubs.onlinelibrary.wiley.com/doi/full/10.1029/2020JC016602>
-- Rudnick, Spray operations slides: <https://www.northerngulfinstitute.org/gulf-hypoxia/workshops/2013/presentations/D1G4P3-Rudnick.pdf>
-- BGC-Argo Chl QC manual: <https://archimer.ifremer.fr/doc/00243/35385/60181.pdf>;
-  ADMT24 report: <https://argo.ucsd.edu/wp-content/uploads/sites/361/2024/02/ADMT24_report.pdf>
-- Euro-Argo RISE D4.2: <https://www.euro-argo.eu/content/download/157287/file/D4.2_v1.0.pdf>;
-  D4.10: <https://www.euro-argo.eu/content/download/157290/file/D4.10_v1.1.pdf>
-- Mayot et al. 2017, JGR: <https://agupubs.onlinelibrary.wiley.com/doi/10.1002/2016JC012052>
-- Rollo et al. 2020, JGR: <https://agupubs.onlinelibrary.wiley.com/doi/full/10.1029/2019JC015804>
-- Seaglider at Station ALOHA, Sci. Data 2025: <https://www.nature.com/articles/s41597-025-04622-8>
-- ECO Triplet user guide: <https://www.whoi.edu/fileserver.do?id=199126&pt=2&p=207009>
-- FDOM vs AOU, North Pacific: <https://www.nature.com/articles/srep05292>
-
-Search snippets only (not opened):
-- Xing et al. 2017, L&O Methods: <https://aslopubs.onlinelibrary.wiley.com/doi/10.1002/lom3.10144>,
-  PDF <https://pace.oceansciences.org/docs/lom310144.pdf>
-- Cetinić et al. 2009, Optics Express:
-  <https://www.researchgate.net/publication/26783906_Calibration_procedure_for_Slocum_glider_deployed_optical_instruments>
-- Gregor et al. 2019, GliderTools, Frontiers: <https://www.frontiersin.org/articles/10.3389/fmars.2019.00738/full>
-- AlterEco North Sea gliders, ESSD 2022: <https://essd.copernicus.org/articles/14/3997/2022/>
-- Southern Ocean glider study, Frontiers 2017: <https://www.frontiersin.org/journals/marine-science/articles/10.3389/fmars.2017.00034/full>
-- Seaglider dataset (median below 600 m): <https://par.nsf.gov/servlets/purl/10088004>
+Search snippets only (not opened; check before citing):
 - Mitchell et al. 2024, L&O Methods: <https://aslopubs.onlinelibrary.wiley.com/doi/full/10.1002/lom3.10597>
-- ECO puck long-term stability: <https://www.researchgate.net/publication/400400858_Understanding_the_stability_of_the_ECOPuck_optical_sensor_evaluation_of_long-term_ocean_glider_data_streams_across_decades>
+- Rollo et al. 2020, JGR Oceans: <https://agupubs.onlinelibrary.wiley.com/doi/full/10.1029/2019JC015804>
+- Mayot et al. 2017, JGR Oceans: <https://agupubs.onlinelibrary.wiley.com/doi/10.1002/2016JC012052>
+- Cetinić et al. 2009, Optics Express: <https://www.researchgate.net/publication/26783906_Calibration_procedure_for_Slocum_glider_deployed_optical_instruments>
+- Seapoint SCF manual: <http://www.seapoint.com/pdf/scf_um.pdf>; Sea-Bird
+  Application Note 54: <https://calcofi.org/downloads/Instrument%20Manuals/SeaBird/Seapoint_appnote54.pdf>
+- Rudnick, Spray operations slides: <https://www.northerngulfinstitute.org/gulf-hypoxia/workshops/2013/presentations/D1G4P3-Rudnick.pdf>
+- AGU OSM 2020 CUGN fluorescence climatology abstract: <https://agu.confex.com/agu/osm20/preliminaryview.cgi/Paper647764.html>
+- Zaba et al. 2021, JGR (Spray + Seapoint): <https://agupubs.onlinelibrary.wiley.com/doi/full/10.1029/2020JC016602>
+- AlterEco North Sea gliders, ESSD 2022: <https://essd.copernicus.org/articles/14/3997/2022/>
+- Seaglider at Station ALOHA, Sci. Data 2025: <https://www.nature.com/articles/s41597-025-04622-8>
+- Seaglider dataset (median below 600 m): <https://par.nsf.gov/servlets/purl/10088004>
+- ECOPuck long-term stability: <https://www.researchgate.net/publication/400400858_Understanding_the_stability_of_the_ECOPuck_optical_sensor_evaluation_of_long-term_ocean_glider_data_streams_across_decades>
 - Black Sea DCM with BGC-Argo, BG 2021: <https://bg.copernicus.org/articles/18/755/2021/>
-- CUGN climatology (Rudnick et al. 2017): <https://www.sciencedirect.com/science/article/abs/pii/S0079661116302075>
-- Davis et al. 2008: <https://aslopubs.onlinelibrary.wiley.com/doi/abs/10.4319/lo.2008.53.5_part_2.2151>
-- AGU OSM 2020 abstract: <https://agu.confex.com/agu/osm20/preliminaryview.cgi/Paper647764.html>
-- OOI forum, FLORT dark counts: <https://discourse.oceanobservatories.org/t/3-wavelength-fluorometer-flort-calibrations/405>
-- OceanGliders DMQC page: <https://oceangliderscommunity.github.io/Chla_SOP/sections/chla_dmqc.html>
+- FDOM vs AOU, North Pacific: <https://www.nature.com/articles/srep05292>
+- ECO Triplet user guide: <https://www.whoi.edu/fileserver.do?id=199126&pt=2&p=207009>
