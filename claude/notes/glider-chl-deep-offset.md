@@ -40,6 +40,16 @@ abstracts could not be opened. Each claim is marked by source:
   in-situ deep correction is added in delayed mode. Cetinić et al. (2009) is
   the standard Slocum optics calibration reference. It found dark counts
   depend on temperature [snippet].
+- **Why our subtraction fails (Section 7).**
+  - CUGN Sprays carry a Seapoint fluorometer, which has no factory dark, not
+    an ECO puck. The deep floor of ~0.15 is most likely part of Scripps'
+    offset-and-gain calibration, not a dark to remove again. This is
+    unconfirmed: ask CUGN or read the Spray processing metadata.
+  - When the deep value is about the size of the surface signal, groups
+    don't subtract a better dark. They either fit offset and gain together
+    against bottles or Argo, or keep only bins well above the offset. Our
+    rule of keeping only glider bins shallower than 100 m is the second
+    approach.
 
 ## 1. Why the deep value isn't zero
 
