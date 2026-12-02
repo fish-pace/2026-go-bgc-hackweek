@@ -74,3 +74,13 @@ The poster board number arrives by email in mid-November 2026.
   positions in points to measure how much is over.
 - Unused block files kept for their source notes: `existing-approaches.qmd`,
   `leakage.qmd`, `conclusions.qmd`.
+
+## Candidate focus for a redo (Eli, 2026-12-02)
+
+"How do the platforms compare in helping estimate CHLA-Z?" — a table of
+held-out r² by water-depth class × depth band × platform (Argo, glider,
+OOI), with median observed Chl *a* where the offset matters. Numbers and
+caveats: notes/paper-leakage-and-ooi-sites.md §12c; script
+`poster/analysis/split_design/skill_by_depth_platform.py <run>`. Rerun on the
+dark-corrected glider refit (§12d) before it goes on a poster. A possible key
+result, not a decision to reprint.

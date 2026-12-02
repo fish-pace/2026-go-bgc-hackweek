@@ -369,3 +369,135 @@ folds and held-out rows. Analysis: `analyze_glider_value.py`.
 - **The low pooled shelf r² is mostly the OOI shelf rows** (31k rows,
   r² 0.26; 50–100 m r² 0.02; inshore fixed instruments and profilers,
   suspect Pioneer data). Next candidate to look at.
+
+### 12c. Platform skill by depth band (candidate key result; 2026-12-02)
+
+Held-out skill per water-depth class × depth band × platform, from
+`runs/platform-glider-2026_11_26` (`argo_bias`, 5 repeats, gliders and OOI
+uncorrected for dark). Script `skill_by_depth_platform.py <run>`, which writes
+`runs/<run>/skill_by_depth_platform.csv`. r² of log10 Chl *a*; median observed
+Chl *a* (mg m⁻³) in brackets.
+
+| Class | Depth band | Argo | Glider | OOI |
+|---|---|---|---|---|
+| Open ocean | 0–50 m | 0.75 | 0.54 | 0.46 |
+| Open ocean | 50–100 m | 0.44 | 0.20 | 0.41 |
+| Open ocean | 150–200 m | 0.34 (0.016) | 0.02 (0.064) | 0.00 |
+| Slope | 0–50 m | 0.68 | 0.57 | 0.40 |
+| Slope | 50–100 m | 0.33 | 0.18 | 0.29 |
+| Slope | 100–200 m | 0.15–0.31 (0.01–0.04) | 0.04 (0.08–0.09) | 0.00–0.03 |
+| Shelf | 0–50 m | 0.42 | 0.49 | 0.34 |
+| Shelf | 50–100 m | 0.12 | 0.12 | 0.03 |
+| Shelf | 100–200 m | 0.02–0.16 (small n) | 0.02–0.05 | none |
+
+- Glider skill falls off gradually with depth (half of Argo's at 50–100 m),
+  not at 100 m; below 150 m gliders read 4–6× Argo, mostly offset.
+- Data at stake below 100 m (valid bins): slope Argo ~1,700, glider ~45,000,
+  OOI ~36,000; shelf Argo ~160, glider ~4,800, OOI 0. Shelf 0–100 m: glider
+  ~47,000, OOI ~31,000, Argo ~1,500.
+- Eli: a good focus for a poster redo, "how do the platforms compare in
+  helping estimate CHLA-Z?" (see notes/poster.md). Rerun on the dark-corrected
+  refit (12d) before using it.
+
+### 12d. Glider dark offset: estimate and correction (2026-12-02)
+
+Eli asked to correct the offset instead of cutting glider bins below 100 m,
+close to Argo's method, using the whole glider track. Scripts:
+`glider_dark_profiles.py` (one row per DAC profile, i.e. per dive or climb,
+from every QC-passing raw sample: 0–200 m `raw/` and below 300 m
+`raw_deep/` of fish-pace-datasets, read only; 200–300 m was never fetched)
+and `glider_dark_methods.py`. Outputs in
+`~/shared-public/chla-z/split-design/glider_dark/`. All darks in
+fluorometer units, applied as `(CHLA_FLUOR − dark) / chla_ratio` (Argo order:
+dark before the Sauzède step).
+
+**Estimates.** Profile minimum = minimum of a 5-sample running median
+(sorted by depth), deeper than 5 m (Argo's DARK' ingredient).
+- `argo5`: Argo literally, median minimum of the first 5 profiles ≥ 950 m.
+- `argo_all`: median minimum over every profile ≥ 300 m (whole track).
+- `argo_7d`: the whole-track minima as a centred 7-day running median
+  (min 3 profiles), assigned to a window from the nearest deep profile
+  within 3 days. Follows drift.
+- `min200_all`: median minimum within 0–200 m, every profile (the only
+  option for a glider that never reaches 300 m).
+- `envelope`: 5th percentile of the whole-track minima.
+- `release`: the release's `dark_offset` (3-day running median of samples
+  below 300 m).
+
+**Values** (deployments reaching 300 m, median):
+
+| | n | argo5 | argo_all | envelope | release |
+|---|---|---|---|---|---|
+| Spray | 65 | 0.084 | 0.150 | 0.120 | 0.159 |
+| Slocum | 67 | 0.025 | 0.025 | 0.017 | 0.036 |
+| Seaglider | 10 | 0.024 | 0.031 | 0.020 | 0.048 |
+
+- `argo5` exists for 72 deployments only, and is low for Sprays because the
+  offset drifts after the first dives. `argo_all`/`argo_7d`: 143 deployments.
+- `min200_all` − `argo_all` on deep gliders: median +0.006 (IQR 0–0.014), so
+  the 0–200 m minimum is close where it can be checked; not checkable on the
+  shelf.
+- Minimum (not median) matters: the release's median below 300 m
+  over-subtracts (30% of corrected bins < 0; median 150–200 m slightly
+  negative). `argo_7d`: 5% < 0, 0.6% < −0.02; `argo_all` 10%, `argo5` 11%.
+
+**Deep check** (median Chl *a* 150–200 m on deep-diving rows, mg m⁻³;
+uncorrected → `argo_7d`/`argo_all` vs Argo in the same region):
+California Current 0.111 → 0.002 (Argo 0.016); Mid-Atlantic Bight 0.022 →
+0.012 (0.015); Antarctic Peninsula 0.037 → 0.006 (0.009). The correction
+brings gliders to Argo's deep level.
+
+**Surface check exposes a gain** (night, median PACE chlor_a / in situ 0–10
+m, deep-diving rows; Argo in the glider regions):
+
+| PACE chlor_a | Glider uncorrected | Glider `argo_7d` | Argo |
+|---|---|---|---|
+| < 0.1 | 0.92 | 2.70 | 1.45 |
+| 0.1–0.2 | 1.22 | 3.77 | 0.85 |
+| 0.2–0.5 | 1.03 | 1.77 | 0.76 |
+
+Per deployment, night `CHLA_FLUOR_0_10` = a + b × (PACE chlor_a ×
+chla_ratio), Theil–Sen, PACE < 1.5, ≥ 20 rows (`surface_intercepts.csv`):
+
+| | n | a (surface) | dark `argo_all` | b |
+|---|---|---|---|---|
+| dark > 0.1 (mostly Sprays) | 41 | 0.135 | 0.183 | 0.66 |
+| dark ≤ 0.1 | 51 | 0.049 | 0.029 | 0.65 |
+| Argo floats pooled, same fit | 3,801 rows | −0.05 | — | 1.08 |
+
+- So observed ≈ offset + gain × real per deployment: the offset is present
+  at the surface (about the deep value), and the gain is ~0.65 of Argo's
+  relative to PACE. Uncorrected gliders looked right at the surface because
+  the two cancel in clear water. This explains the release's finding that
+  subtracting the dark moved gliders away from PACE (night 1.19 → 1.99).
+- PACE is not truth (its algorithms are fit to in situ data); here it is
+  only a common yardstick for gliders vs Argo. Their waters differ (coastal
+  vs open), so b is rough; regression dilution from PACE noise also lowers
+  slopes, but Argo fit the same way gives ~1.
+- Shelf (shallow) gliders: uncorrected ratio already 1.3–1.9; `min200_all`
+  makes it 2.6–3.9. Not interpretable with PACE in coastal water.
+
+**Decision (Eli, 2026-12-02).**
+- Subtract `argo_7d` from glider bins; leave the gain alone. Train on log10
+  Chl *a* as before: in log space a constant gain is a constant shift, which
+  the per-platform depth offset (`argo_bias`) absorbs; an additive offset
+  cannot be absorbed and is what made deep glider bins unpredictable.
+  Deployment-to-deployment gain spread stays as noise.
+- Shelf: do not subtract (no deep dark; `min200_all` unverified there).
+- Do not use PACE to set a gain: it would put PACE into the training target
+  while PACE Rrs are the inputs.
+- Training on linear Chl *a* was considered and rejected: squared error in
+  linear space is dominated by high values, so the deep offset would stop
+  mattering only because low values stop counting; neither scale handles a
+  deployment-varying offset and gain at once. log(Chl + c) is a possible
+  sensitivity test.
+- Possible later check, not done: put gliders on the Argo scale without PACE
+  by training on Argo only and fitting observed = a + b × predicted per
+  deployment over whole profiles (a should match `argo_7d`).
+
+**Methods wording (draft).** "Glider fluorescence was dark-corrected
+following the Argo procedure (Argo Chl a QC manual v3.1, doi:10.13155/35385): for each
+profile, the minimum of a running median below 5 m; the dark value is the
+centred 7-day running median of these minima over the whole deployment
+(profiles reaching ≥ 300 m), subtracted before the Sauzède correction.
+Gliders that never reach 300 m (shelf deployments) were not dark-corrected."
