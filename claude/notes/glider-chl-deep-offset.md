@@ -20,8 +20,11 @@ fish-pace-datasets (issue #19) and the hackweek model runs (issue #27). Section
   - the OceanGliders SOP source;
   - Spray ERDDAP metadata and one full-resolution Spray mission file;
   - our own repos.
-- **[snippet]** from search-result text only. Wiley (Mitchell 2024, Rollo
-  2020, Mayot 2017) blocks automated downloads, and seapoint.com,
+- **[read, PDFs in `references/`]** Mitchell et al. 2024, Cetinić et al.
+  2009 and Zaba et al. 2021, supplied by the user. The Davis et al. 2008
+  methods section was supplied as screenshots.
+- **[snippet]** from search-result text only. Wiley (Rollo 2020, Mayot
+  2017) blocks automated downloads, and seapoint.com,
   calcofi.org, agu.confex.com, Optica and ResearchGate were not reachable.
 - **[ours]** our own analysis: fish-pace-datasets notes, issue #27, or the
   Spray file check in Section 3.
@@ -131,7 +134,7 @@ significant fluorescence in the deep sea, especially in low oxygen waters".
 | Median below 300 m | Median fluorescence below 300 m | Per deployment | Southern Ocean gliders (ECO BB2Fl), Frontiers 2017 | [read] |
 | Deep percentile, 300–400 m | Paper: "95th percentile between 300 and 400 m". Code default: 5th percentile | Arrays passed in (deployment) | GliderTools, Gregor et al. 2019 | [read]; the paper and code disagree |
 | Median below 600 m | Median | Per deployment | Seaglider dataset (NSF PAR) | [snippet] |
-| Median 150–180 m | Median | — | Mitchell et al. 2024, Gulf of Maine Slocums | [snippet, via issue #27] |
+| Mission-specific median at 150–180 m in Jordan Basin (the only place reliably dark all year), subtracted from all counts after the factory calibration | Median | Per mission | Mitchell et al. 2024, Gulf of Maine Slocums (ECO puck) | [read] |
 | Tuned dark | Dark set 8% below factory so that readings are 0 below 150 m | Per deployment | Rollo et al. 2020, Iberian margin glider | [snippet] |
 | Mission minimum | Factory dark, then the minimum Chl per profile across the mission | Mission | AlterEco North Sea Slocums, ESSD 2022 | [snippet] |
 | Deep median 950–1000 m + HPLC regression | Median 950–1000 m | Per profile | Mayot et al. 2017 (DEWEX gliders) | [snippet] |
@@ -243,6 +246,14 @@ System", L&O 53(5, part 2):2151, doi:10.4319/lo.2008.53.5_part_2.2151.
   3. A gain calibration exists and is stable to ~9% per mission. The offset
      is the uncalibrated part, which is what we observe.
 
+**How others use Spray fluorescence: Zaba et al. 2021** [read; Spray and
+Seapoint, CalCOFI line 80, 2017]. The authors kept fluorescence in raw
+**fluorometer volts** throughout: "Fk is the in situ fluorometer reading for a
+discrete depth bin in units of volts". No dark subtraction and no Chl
+conversion; data were binned to 10 m. Spray fluorescence used as a relative
+index, comparing sections within one deployment, needs no dark correction.
+Absolute Chl across sensors and platforms, as we need, does.
+
 **What this means for us:** the floor in our DAC data (CA Spray median ~0.16,
 up to 0.35) is the raw Seapoint electronic zero. It differs per unit and drifts
 within a mission. In principle it should be removed, as Argo removes an ECO
@@ -250,13 +261,40 @@ dark. The open problem is the surface (Section 7).
 
 ## 4. Slocum and other ECO-based gliders
 
-- **Standard reference:** Cetinić et al. 2009, Optics Express [snippet]:
-  - field scale factors higher than factory;
-  - dark counts temperature-sensitive in that generation;
-  - in-situ dark from deep water.
-
-  Xing 2017 cites Cetinić 2009 as showing that newer sensors lack the
-  temperature effect [read].
+- **Standard reference:** Cetinić et al. 2009, "Calibration procedure for
+  Slocum glider deployed optical instruments", Optics Express 17:15420
+  [read]. Two ECO fluorometers mounted on Slocums off southern California.
+  - **Dark counts (sensor taped, glider immersed in Milli-Q):**
+    - unit R: 50–53 counts vs factory 50;
+    - unit H: 53–58 vs factory 60;
+    - in the field, unit H read 10–20% below factory.
+    - "Observed offsets from the factory calibration dark … may result from
+      the different procedure … as well as the fact that the instruments were
+      not mounted within the glider bodies when the factory calibrations were
+      performed."
+  - **No temperature effect:** in the lab at 16, 20 and 25 °C, "no trend
+    associated with temperature was observed". In the field to 40 m: "no
+    significant temperature or pressure dependency". This corrects the
+    earlier snippet-based claim in this note; Xing 2017 cites it the same
+    way.
+  - **Mounting changes the gain:**
+    - Scale factors from a local culture were 0.0305 and 0.0293 µg L⁻¹
+      count⁻¹ vs factory 0.0131 and 0.0121, i.e. "up to 3 times higher".
+    - For a stand-alone ECO triplet the factory vs lab difference was "only
+      5%", which "suggests that large differences between scale factors are
+      due to the placement of the instrument in the body of the glider".
+  - **Biofouling:** a biofilm on the windows that fluoresces at the detector
+    wavelength raises readings. They interpolated the scale factor linearly
+    between pre- and post-deployment calibrations.
+  - **In-situ options named:** "subtracting the deep water values in case of
+    chlorophyll fluorescence", side-by-side instrument packages, or
+    satellites (unreliable in coastal water).
+  - **Relevance to Spray:** this is published evidence that integrating a
+    fluorometer into a glider body changes its calibration, by up to 3× for
+    the gain and 10–20% for the dark, compared with a stand-alone
+    calibration. It supports the Spray hypothesis in Section 3 that the
+    flow-tube mounting sets an in-water zero the cuvette calibration doesn't
+    see.
 - **IOOS DAC Slocum data:** factory dark only, with QARTOD gross-range flags
   [ours].
 - **Shelf Slocums** often never reach 300 m. The options are a mission
@@ -388,7 +426,8 @@ estimated separately.
 | Subtract before the Sauzède ratio (planned) | Argo order: dark → scale → NPQ → physiological ratio | — | Correct order. But the Sauzède ratio is defined for ECO sensors; applying it to Seapoint data has no published basis |
 | Profile-minimum test | Argo v3.1 RT; Xing MO; D4.2 | Xing MO also sets values below the minimum to 0 | Done in #27; little change, consistent with Xing (MO ≈ DO where the minimum is near the profile bottom) |
 | Deep-gradient check (+0.0012 per 100 m ≈ 0.012 per km, CA) | Xing's test: DO is valid if the deep gradient is < 0.01 mg m⁻³ km⁻¹ | — | **CA and Pacific NW are just above Xing's threshold**, similar to Xing's subtropical gyres (0.014–0.018). By Xing, the minimum offset is preferred there, but the expected difference is only ~0.01 |
-| Set temperature aside | Xing 2017 ignores temperature for modern sensors; Argo has no temperature term | Proctor & Roesler 2010; Cetinić 2009 (older sensors) | Supported by the literature for ECO. Not documented for Seapoint, but our data argue against it too |
+| Set temperature aside | Cetinić 2009 measured no temperature or pressure effect on glider ECO darks (16–25 °C lab; field to 40 m); Xing 2017 ignores temperature; Argo has no temperature term | Proctor & Roesler 2010 (older sensors) | Well supported for ECO. Not documented for Seapoint, but our data argue against it too |
+| 3-day running dark rather than one value per mission | Profile-specific darks (Thomalla 2018; Ryan-Keogh & Smith 2021, as cited by Mitchell 2024) allow for drift | Mission-specific darks (Ross 2017; Mitchell 2024), used when not every profile reaches a dark zone | Mitchell 2024 frames this as the field's main choice: per profile if every profile reaches a dark zone, per mission otherwise. A 3-day window is in between and suits drifting Sprays |
 | Night comparison against satellite (PACE) and Argo | D4.10 uses satellite matchups (OC5, GSM) for Argo DMQC | D4.10 found dark correction improved agreement; ours made it worse for Sprays | The contrast is evidence of a Spray-specific calibration problem (Section 7 A/D), not a flaw in dark correction itself |
 | Drop glider bins ≥ 100 m (or where fluorescence < k × dark) | D4.10: the dark is the dominant error at low Chl; Xing MO zeroes data below the minimum | Argo doesn't mask by depth; it flags | No published standard for masking. A defensible statement is that bins where the dark is a large share of the signal carry dark-dominated error (D4.10). A signal-to-dark rule is closer to Argo-style QC than a fixed depth; a depth rule is needed where no dark exists |
 | Not subtracting the dark for Sprays | — | All published methods subtract a dark | Only defensible together with a reference calibration showing that raw Spray values match Chl (they do vs PACE/Argo in #27). Better: fit offset + gain per sensor type against Argo/CalCOFI (Section 9) |
@@ -452,6 +491,11 @@ Read in full (primary):
   full-resolution file
   <https://spraydata.ucsd.edu/data/frsq/mission_nc_traj_prof/SPRAY-FRSQ-22501301-sp013-20220513T1730.nc>;
   CUGN Line 56 metadata <https://spraydata.ucsd.edu/erddap/tabledap/binnedCUGN56.das>
+- Mitchell et al. 2024, L&O Methods 22:149–158, doi:10.1002/lom3.10597
+  (`references/Limnology   Ocean Methods - 2024 - Mitchell - ….pdf`)
+- Cetinić et al. 2009, Optics Express 17:15420 (`references/oe-17-18-15420.pdf`)
+- Zaba, Franks & Ohman 2021, JGR Oceans, doi:10.1029/2020JC016602
+  (`references/JGR Oceans - 2021 - Zaba - ….pdf`)
 - Davis et al. 2008, L&O 53(5, part 2):2151, methods section (supplied by the
   user): <https://aslopubs.onlinelibrary.wiley.com/doi/abs/10.4319/lo.2008.53.5_part_2.2151>
 - Ours: [fish-pace/fish-pace-datasets#18](https://github.com/fish-pace/fish-pace-datasets/pull/18),
@@ -460,15 +504,12 @@ Read in full (primary):
   [fish-pace/2026-go-bgc-hackweek#27](https://github.com/fish-pace/2026-go-bgc-hackweek/issues/27)
 
 Search snippets only (not opened; check before citing):
-- Mitchell et al. 2024, L&O Methods: <https://aslopubs.onlinelibrary.wiley.com/doi/full/10.1002/lom3.10597>
 - Rollo et al. 2020, JGR Oceans: <https://agupubs.onlinelibrary.wiley.com/doi/full/10.1029/2019JC015804>
 - Mayot et al. 2017, JGR Oceans: <https://agupubs.onlinelibrary.wiley.com/doi/10.1002/2016JC012052>
-- Cetinić et al. 2009, Optics Express: <https://www.researchgate.net/publication/26783906_Calibration_procedure_for_Slocum_glider_deployed_optical_instruments>
 - Seapoint SCF manual: <http://www.seapoint.com/pdf/scf_um.pdf>; Sea-Bird
   Application Note 54: <https://calcofi.org/downloads/Instrument%20Manuals/SeaBird/Seapoint_appnote54.pdf>
 - Rudnick, Spray operations slides: <https://www.northerngulfinstitute.org/gulf-hypoxia/workshops/2013/presentations/D1G4P3-Rudnick.pdf>
 - AGU OSM 2020 CUGN fluorescence climatology abstract: <https://agu.confex.com/agu/osm20/preliminaryview.cgi/Paper647764.html>
-- Zaba et al. 2021, JGR (Spray + Seapoint): <https://agupubs.onlinelibrary.wiley.com/doi/full/10.1029/2020JC016602>
 - AlterEco North Sea gliders, ESSD 2022: <https://essd.copernicus.org/articles/14/3997/2022/>
 - Seaglider at Station ALOHA, Sci. Data 2025: <https://www.nature.com/articles/s41597-025-04622-8>
 - Seaglider dataset (median below 600 m): <https://par.nsf.gov/servlets/purl/10088004>
