@@ -59,6 +59,11 @@ fish-pace-datasets (issue #19) and the hackweek model runs (issue #27). Section
      zero.
    - Correction to the first version of this note: the floor is **not** an
      offset that Scripps' calibration already accounts for.
+   - Davis et al. 2008 (CUGN methods): before and after each mission, the
+     Seapoint's **gain** is calibrated in the lab against Chl *a* in acetone.
+     Values are in "dissolved Chl *a* fluorescence equivalents", with 1 DCFE
+     taken as "very approximately" 1 µg L⁻¹ Chl. No in-water zero is
+     measured.
 4. **Why our subtraction overcorrects is still open.**
    - Subtracting the Spray floor is right in principle: Argo would do it.
    - But issue #27 found that Spray surface readings in the clearest water
@@ -192,6 +197,52 @@ CUGN Line 56 ERDDAP `.das`]:
     fluorescence climatology [snippet]. That is a research product, not the
     published data, which carry no such step (history above).
 
+**How CUGN calibrates the Seapoint: Davis et al. 2008** [read, methods
+section supplied by the user]. Davis, Ohman, Rudnick, Sherman & Hodges 2008,
+"Glider surveillance of physics and biology in the southern California Current
+System", L&O 53(5, part 2):2151, doi:10.4319/lo.2008.53.5_part_2.2151.
+- **A lab calibration with acetone dilutions, not an in-situ one.** "In the
+  laboratory, before and after each glider mission, we measured the optical
+  response of the fluorometer to serial dilutions of pure Chl a (Sigma C6144)
+  in 90% acetone contained in a cuvette with an 11-mm light path."
+- **Gain stability:** "only small changes in fluorometer response (a mean
+  change of 9% with a 95% confidence limit of 8%) after up to 97 d at sea,
+  reflecting long-term stability and negligible effects of biofouling."
+  Offset (zero) stability is not reported.
+- **The units are DCFE, not Chl:**
+  - "we report them in dissolved Chl a fluorescence equivalents (DCFE). A
+    DCFE is defined as the fluorescence signal produced by a 10 µg L⁻¹
+    solution of pure Chl a in 90% acetone."
+  - "For in vivo fluorescence of naturally occurring phytoplankton in
+    seawater, measured by a Seapoint fluorometer with excitation centered at
+    470 nm and emission at 685 nm …, one DCFE corresponds very approximately
+    to 1 µg L⁻¹ phytoplankton Chl a."
+  - The authors stress that "the complex fluorescence vs. biomass relation is
+    yet to be clarified … this does not directly relate our measurements to
+    phytoplankton biomass".
+- **Plumbing:**
+  - "plumbing optics into the exhaust stream of the CTD" (the Sea-Bird 41CP
+    pumped flow path) prevents biofouling.
+  - Sensors run "only during ascent".
+  - Profiles go to 500 m or the bottom.
+- **No in-situ dark or deep-offset step** is described, which agrees with the
+  processing history of the 2022 file.
+- **Implications:**
+  1. The published `chlorophyll_a` (mg m⁻³) is presumably DCFE relabelled as
+     Chl, assuming 1 DCFE ≈ 1 mg m⁻³. That assumption is "very approximate"
+     and has no in-vivo or regional correction. The Sauzède/Roesler ratios
+     were derived for ECO factory calibrations, so they have no defined
+     meaning for DCFE.
+  2. The zero comes from acetone in a cuvette, not from the sensor in the
+     flow tube in seawater. **Hypothesis (untested, no literature found):**
+     the in-water zero differs from the cuvette zero because of the enclosed
+     flow-path geometry, i.e. stray light or reflections in the CTD exhaust
+     tube. That would give a sensor-specific, nearly constant floor like the
+     one we see (0.15–0.35, flat with depth, drifting slowly), and would
+     explain why only Sprays have it.
+  3. A gain calibration exists and is stable to ~9% per mission. The offset
+     is the uncalibrated part, which is what we observe.
+
 **What this means for us:** the floor in our DAC data (CA Spray median ~0.16,
 up to 0.35) is the raw Seapoint electronic zero. It differs per unit and drifts
 within a mission. In principle it should be removed, as Argo removes an ECO
@@ -317,7 +368,7 @@ Facts:
 
 | Explanation | Evidence | Literature |
 |---|---|---|
-| **A. The nominal Seapoint gain and the ECO-derived Sauzède ratio don't fit; the surface agreement without dark is two errors cancelling** | No published calibration chain exists for Seapoint → Chl → physiological ratio. Without the dark, the PACE/glider ratio is flat at ~1 across Chl bins (#27), as if offset and gain were jointly tuned by chance. With the dark it climbs from 1.6 to 24, so a gain change alone can't fix it | The Southern Ocean glider study's bottle fit gave slope 4.1 and intercept −0.21: factory calibrations can be far off in both. The SOP and GliderTools recommend a bottle regression |
+| **A. The nominal Seapoint gain and the ECO-derived Sauzède ratio don't fit; the surface agreement without dark is two errors cancelling** | Davis et al. 2008: Spray values are acetone-calibrated DCFE, with 1 DCFE taken as "very approximately" 1 µg L⁻¹ Chl, so the in-vivo gain is unknown. No published chain exists for DCFE → Chl → physiological ratio. Without the dark, the PACE/glider ratio is flat at ~1 across Chl bins (#27), as if offset and gain were jointly tuned by chance. With the dark it climbs from 1.6 to 24, so a gain change alone can't fix it | The Southern Ocean glider study's bottle fit gave slope 4.1 and intercept −0.21: factory calibrations can be far off in both. The SOP and GliderTools recommend a bottle regression |
 | **B. Deep red fluorescence (FDOM) adds to the deep floor, so the deep floor exceeds the true zero** | The Spray minimum sits at 100–200 m, ~0.01 below 400–500 m, and the deep slope is positive (Section 3; #27). That is the Xing shape, but it accounts for only ~0.01–0.02 of a 0.15 gap. Slocums in the same water read ~0.05 | Xing 2017 MO / FDOM methods; Argo uses the profile minimum. Expected effect: ≤ 0.02 here |
 | **C. Temperature- or pressure-dependent dark** | Deep slope ~1/6 of what is needed (#27). The sp013 deep floor tracks deep temperature weakly (r 0.42) over a tiny range | Xing 2017: newer sensors don't show it; Argo ignores it. Not supported |
 | **D. Non-linear or low Seapoint response near zero** (e.g. an offset that depends on signal level, or electronics) | Would explain surface ≈ floor at Chl 0.07. Untested; no literature found | None found. Would need bench data or a CalCOFI comparison |
@@ -371,8 +422,13 @@ estimated separately.
    deployments with no dark.
 5. **If FDOM channels exist** (Slocum FLBBCD in the CA Current), test Xing's
    FDOM method to bound explanation B.
-6. **Contact CUGN (Rudnick lab, Scripps)** for the Seapoint calibration
-   procedure and per-unit offsets. The data files document none.
+6. **Contact CUGN (Rudnick lab, Scripps)** for the per-unit Seapoint offsets.
+   Davis et al. 2008 describe the gain calibration (acetone dilutions, DCFE)
+   but not the zero. Questions to ask:
+   - Is the published `chlorophyll_a` DCFE with 1 DCFE = 1 mg m⁻³?
+   - Is the acetone-blank zero subtracted?
+   - Have they seen the deep floor, and does it vary by unit?
+   - Do they keep pre- and post-mission calibration files?
 
 ## Sources
 
@@ -396,6 +452,8 @@ Read in full (primary):
   full-resolution file
   <https://spraydata.ucsd.edu/data/frsq/mission_nc_traj_prof/SPRAY-FRSQ-22501301-sp013-20220513T1730.nc>;
   CUGN Line 56 metadata <https://spraydata.ucsd.edu/erddap/tabledap/binnedCUGN56.das>
+- Davis et al. 2008, L&O 53(5, part 2):2151, methods section (supplied by the
+  user): <https://aslopubs.onlinelibrary.wiley.com/doi/abs/10.4319/lo.2008.53.5_part_2.2151>
 - Ours: [fish-pace/fish-pace-datasets#18](https://github.com/fish-pace/fish-pace-datasets/pull/18),
   release [2026_11_26](https://github.com/fish-pace/fish-pace-datasets/releases/tag/2026_11_26),
   [`claude/notes/chla-z-glider.md`](https://github.com/fish-pace/fish-pace-datasets/blob/main/claude/notes/chla-z-glider.md),
