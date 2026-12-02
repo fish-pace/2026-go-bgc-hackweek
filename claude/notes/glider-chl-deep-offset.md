@@ -88,6 +88,30 @@ GliderTools details [read, `glidertools/optics.py`]:
 
 ## 3. Spray specifics
 
+- **CUGN Sprays carry a Seapoint Chlorophyll Fluorometer (SCF), not a WET Labs
+  ECO puck** [snippet]. Sources: the spraydata.ucsd.edu mission catalogue
+  pages (e.g. sp014 2010, sp013 2022), the CeNCOOS DAC record for sp028
+  (2026), and Zaba et al. 2021 (JGR).
+  - The Slocums and Seagliders in our table mostly carry ECO pucks.
+  - So the Spray-vs-Slocum split in deep offset (median 0.159 vs 0.033,
+    issue #27) is also a split by sensor make, and by how each group turns
+    the signal into mg m⁻³.
+- **How Seapoint data are converted** [snippet]:
+  - The SCF outputs an analog voltage. The Seapoint and Sea-Bird
+    (Application Note 54) conversion is `Chl = V × range/5 + offset`.
+  - The user sets the offset after calibration, and the manual says the
+    offset voltage scales with the selected gain.
+  - The manual calls its sensitivities "nominal" and says users should
+    calibrate before making quantitative measurements.
+  - So for a Seapoint there is no factory "dark count" in the ECO sense.
+    Whatever offset Scripps applies is their choice of calibration.
+- **What the published product looks like** [snippet]:
+  - CUGN describes `chlorophyll_a` only as "estimated from fluorescence
+    measurements". The one CUGN fluorescence climatology abstract (AGU OSM
+    2020) mentions an offset and gain against MODIS-Aqua.
+  - A 2026 Line 56 DAC record lists a range of 0.126–1.278 mg m⁻³, so its
+    lowest value is about the deep offset seen in our data.
+
 - Spray gliders in the CUGN profile to 500 m or to the bottom
   [snippet, Rudnick et al. 2017 climatology]. The fluorometer excites at about
   470 nm and measures at 685 nm [snippet, AGU OSM 2020 abstract "A Climatology
@@ -138,11 +162,30 @@ GliderTools details [read, `glidertools/optics.py`]:
   slope (gain) correction. The slope correction was the Roesler et al. (2017)
   factor of 2, now regional factors (Sauzède) [snippet; the Argo manual was
   not readable].
-- **[unverified]** In Schmechtig et al. ("Processing BGC-Argo chlorophyll-A
-  concentration at the DAC level", doi:10.13155/39468), the dark value
-  (`DARK_CHLA`) is the median of the deep part of the profile. Later profiles
-  are compared against it to catch drift. Check the exact depth window and
-  rules in the manual.
+- **BGC-Argo QC manual for Chl-a, v3.1, July 2026** (doi:10.13155/35385).
+  These details come from Eli's reading of the manual in issue #27 and from
+  search snippets of the manual and the ADMT24 report:
+  - `CHLA_ADJUSTED = (FLUORESCENCE_CHLA − DARK'_CHLA) × SCALE_CHLA`, then NPQ,
+    then `÷ PHYSIO_RATIO` (Sauzède 2025). The dark is subtracted at every
+    depth.
+  - **Real-time dark:** for each profile deeper than 950 dbar, take the
+    minimum of a running median of fluorescence above 5 dbar. The float's dark
+    is the median of the first 5 such minima, kept for the float's life. It
+    is flagged if it differs from the factory dark by more than 25%.
+  - **Delayed mode:** the dark may be re-estimated from the whole record,
+    including drift.
+  - **Why it changed:** Argo moved from "deep value" to "profile minimum"
+    because deep fluorescence isn't zero in low-oxygen water.
+- **Euro-Argo RISE D4.2** (2022, zenodo 10.5281/zenodo.7369043) [snippet]:
+  - The earlier deep-value dark overcorrected and produced negative values.
+  - It recommends a "median" method for delayed mode as "more stable and
+    less subject to overcorrection".
+- **Euro-Argo RISE D4.10** [snippet]:
+  - BGC-Argo floats overestimate low Chl relative to satellites.
+  - The largest uncertainty in the lowest-Chl biome is attributed to the
+    dark correction.
+  - So even for Argo, with darks of ~0.01, the dark dominates the error in
+    clear water.
 - **Xing et al. (2017)**, L&O Methods 15:80–93, doi:10.1002/lom3.10144 [snippet]:
   - Uses the minimum-offset method when the deep Chl fluorescence gradient
     is larger than 0.01 mg m⁻³ km⁻¹. Otherwise the deep-offset method is
@@ -176,20 +219,78 @@ From fish-pace-datasets release `2026_11_26` and `claude/notes/chla-z-glider.md`
   - If it is subtracted later, apply it before the Sauzède ratio (the Argo
     order), as the pipeline note says.
 
-## 7. Suggested next checks
+## 7. Why subtracting the deep value overcorrects, and how others handle it
 
-1. Plot deep profiles (300–500 m) of the flagged CA Sprays against depth and
-   temperature.
-   - Flat with depth but varying with temperature → a temperature-dependent
-     dark count, so subtract it.
-   - Rising with depth → red fluorescence, so use minimum-offset or leave the
-     data uncorrected.
-2. Read the Spray DAC `instrument_fluorometer` metadata and ask the CUGN group
-   (Rudnick lab) whether the published `chlorophyll_a` already includes an
-   offset or MODIS-fit calibration. If it does, subtracting the deep value
-   double-counts it, which would match the 1.19 → 1.99 jump.
-3. Read the Argo manual's dark section and Xing et al. (2017) in full, and
-   decide between deep offset and minimum offset for the flagged deployments.
+Recap of what issue #27 established (2026-11-26):
+- Subtracting the deep value takes the night PACE/glider ratio from ~1 to
+  1.6–24, worst in the clearest water. That is the signature of too large an
+  additive offset.
+- The deep reading barely changes with depth from 300 to 1000 m, about 1/6 of
+  what a temperature-driven dark would need. So temperature is unlikely.
+- Slocums in the same Pacific water read ~0.05, so deep FDOM in the water is
+  unlikely to explain the Spray values.
+- Argo in the same box agrees with PACE.
+
+What the literature offers for this situation:
+
+| Explanation | Evidence for / against in our data | What others do |
+|---|---|---|
+| **A. The offset is part of the operator's calibration, not a dark.** The Seapoint has no factory dark. If Scripps converts V → Chl with an offset and gain (the AGU 2020 abstract mentions an offset + gain fit to MODIS), the published deep value is that offset, and the surface is already calibrated through it | Fits: the issue is specific to Spray; the deep floor (~0.13–0.16) matches the DAC range minimum (0.126); the surface matches PACE without subtraction; the deep value is flat with depth. **Not confirmed**: I couldn't read the CUGN processing docs | Treat each data provider's Chl as already calibrated. Don't apply a second dark. Mask deep bins instead. This is our current release choice |
+| **B. Deep non-algal (FDOM / "red") fluorescence** that is absent at the surface because it is photobleached | Partly fits the shape (surface ≈ deep in clear water) but not the platform split. Humic-like FDOM does rise with AOU and peaks in North Pacific intermediate water [snippet] | Xing et al. 2017: minimum-offset, or the FDOM-based correction. The OceanGliders SOP says to check with an FDOM sensor |
+| **C. A temperature- or pressure-dependent dark** (Proctor & Roesler 2010; Cetinić 2009) | Ruled out as the main cause by the depth-slope test in #27 | Usually ignored. WET Labs quotes ~10% coefficient change over 0–28 °C; IMOS cites < 1% dark drift over 2–35 °C [snippets] |
+| **D. Dark-count drift over a deployment** | Present (sp020 0.28 → 0.17 → 0.20), but it doesn't explain the surface | Running-window dark (our 3-day median), or delayed-mode drift fit (Argo DM) |
+
+Practices for a deep reading that can't be subtracted:
+- **Tune the dark so that deep = 0 below a depth.** Rollo et al. 2020 (JGR,
+  Iberian margin glider) set the dark 8% below the factory value so that
+  readings were 0 below 150 m [snippet]. This works only if the offset is
+  really a dark.
+- **Recalibrate with offset + gain against bottles or satellites, so the
+  intercept is fitted, not assumed.**
+  - Mayot et al. 2017 (DEWEX gliders): deep median at 950–1000 m, then a
+    regression against HPLC, matched on density [snippet].
+  - GliderTools: Huber regression against bottles, with the intercept forced
+    to zero after dark removal [snippet].
+  - The Seaglider study cited in Section 2: night 0–25 m vs MODIS-Aqua
+    [snippet].
+  - Rudnick (SIO slides): Sprays are calibrated by profiling next to CalCOFI
+    stations [snippet].
+  - For us, a per-deployment night-time fit of glider Chl against Argo or
+    bottles (not PACE, to avoid circularity) would estimate gain and offset
+    together.
+- **Leave the surface uncorrected and mask offset-dominated bins.**
+  - Argo flags or discards data where the signal is near the dark.
+  - Issue #27 found a depth rule (glider bins < 100 m) recovers Argo-level
+    skill, and it works for the 138 deployments with no dark value.
+- **Treat the dark as a source of uncertainty in clear water.** Euro-Argo
+  D4.10 attributes most low-Chl error to the dark. Report a per-deployment
+  dark uncertainty instead of forcing a correction.
+
+Bottom line: no paper I found solves "deep offset ≈ surface signal" with a
+better dark estimate. Groups either fit offset and gain together against
+reference data, or keep only bins where the signal is well above the offset.
+Our `< 100 m` rule is the second approach.
+
+## 8. Suggested next checks
+
+1. **Settle explanation A (highest value).** Check what the published Spray
+   `chlorophyll_a` already contains:
+   - The full-resolution "science quality" Spray files
+     (spraydata.ucsd.edu/catalog/frsq_*) or the DAC `instrument_fluorometer`
+     attributes may give the calibration equation or a raw voltage.
+   - Otherwise ask the CUGN group (Rudnick lab, Scripps) whether an offset is
+     applied, and whether it is fitted to satellite or CalCOFI chlorophyll.
+   - If the offset is already applied, subtracting a deep dark double-counts
+     it.
+2. **Per-deployment offset + gain fit against Argo or CalCOFI bottles**
+   (CalCOFI lines 66.7, 80, 90 overlap CUGN), not PACE. If the fitted
+   intercept is ~0 and the gain is ~1, the published Spray Chl is already
+   calibrated.
+3. **For explanation B:** check whether any Slocum FLBBCD deployments in the
+   California Current carry a CDOM channel, and whether it covaries with the
+   deep Chl reading.
+4. Read Xing et al. (2017), the Argo manual's dark section and Euro-Argo D4.2
+   in full. All three need network access this session doesn't have.
 
 ## Sources
 
@@ -205,6 +306,22 @@ Read in full:
   release [2026_11_26](https://github.com/fish-pace/fish-pace-datasets/releases/tag/2026_11_26),
   [`claude/notes/chla-z-glider.md`](https://github.com/fish-pace/fish-pace-datasets/blob/main/claude/notes/chla-z-glider.md)
 - [fish-pace/2026-go-bgc-hackweek#27](https://github.com/fish-pace/2026-go-bgc-hackweek/issues/27)
+
+Added in the second pass (search snippets only):
+- Seapoint SCF manual: <http://www.seapoint.com/pdf/scf_um.pdf>;
+  Sea-Bird Application Note 54: <https://calcofi.org/downloads/Instrument%20Manuals/SeaBird/Seapoint_appnote54.pdf>
+- Spray mission catalogue (Seapoint SCF listed): <https://spraydata.ucsd.edu/catalog/frsq_22501301/>
+- Zaba et al. 2021, JGR: <https://agupubs.onlinelibrary.wiley.com/doi/full/10.1029/2020JC016602>
+- Rudnick, Spray operations slides: <https://www.northerngulfinstitute.org/gulf-hypoxia/workshops/2013/presentations/D1G4P3-Rudnick.pdf>
+- BGC-Argo Chl QC manual: <https://archimer.ifremer.fr/doc/00243/35385/60181.pdf>;
+  ADMT24 report: <https://argo.ucsd.edu/wp-content/uploads/sites/361/2024/02/ADMT24_report.pdf>
+- Euro-Argo RISE D4.2: <https://www.euro-argo.eu/content/download/157287/file/D4.2_v1.0.pdf>;
+  D4.10: <https://www.euro-argo.eu/content/download/157290/file/D4.10_v1.1.pdf>
+- Mayot et al. 2017, JGR: <https://agupubs.onlinelibrary.wiley.com/doi/10.1002/2016JC012052>
+- Rollo et al. 2020, JGR: <https://agupubs.onlinelibrary.wiley.com/doi/full/10.1029/2019JC015804>
+- Seaglider at Station ALOHA, Sci. Data 2025: <https://www.nature.com/articles/s41597-025-04622-8>
+- ECO Triplet user guide: <https://www.whoi.edu/fileserver.do?id=199126&pt=2&p=207009>
+- FDOM vs AOU, North Pacific: <https://www.nature.com/articles/srep05292>
 
 Search snippets only (not opened):
 - Xing et al. 2017, L&O Methods: <https://aslopubs.onlinelibrary.wiley.com/doi/10.1002/lom3.10144>,
