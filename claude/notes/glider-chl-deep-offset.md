@@ -21,10 +21,10 @@ fish-pace-datasets (issue #19) and the hackweek model runs (issue #27). Section
   - Spray ERDDAP metadata and one full-resolution Spray mission file;
   - our own repos.
 - **[read, PDFs in `references/`]** Mitchell et al. 2024, Cetinić et al.
-  2009 and Zaba et al. 2021, supplied by the user. The Davis et al. 2008
+  2009, Zaba et al. 2021 and Mayot et al. 2017, supplied by the user. The Davis et al. 2008
   methods section was supplied as screenshots.
-- **[snippet]** from search-result text only. Wiley (Rollo 2020, Mayot
-  2017) blocks automated downloads, and seapoint.com,
+- **[snippet]** from search-result text only. Wiley (Rollo 2020) blocks
+  automated downloads, and seapoint.com,
   calcofi.org, agu.confex.com, Optica and ResearchGate were not reachable.
 - **[ours]** our own analysis: fish-pace-datasets notes, issue #27, or the
   Spray file check in Section 3.
@@ -137,8 +137,8 @@ significant fluorescence in the deep sea, especially in low oxygen waters".
 | Mission-specific median at 150–180 m in Jordan Basin (the only place reliably dark all year), subtracted from all counts after the factory calibration | Median | Per mission | Mitchell et al. 2024, Gulf of Maine Slocums (ECO puck) | [read] |
 | Tuned dark | Dark set 8% below factory so that readings are 0 below 150 m | Per deployment | Rollo et al. 2020, Iberian margin glider | [snippet] |
 | Mission minimum | Factory dark, then the minimum Chl per profile across the mission | Mission | AlterEco North Sea Slocums, ESSD 2022 | [snippet] |
-| Deep median 950–1000 m + HPLC regression | Median 950–1000 m | Per profile | Mayot et al. 2017 (DEWEX gliders) | [snippet] |
-| Bottle regression, no dark | Offset and gain fitted to bottles | Deployment | OceanGliders SOP main recommendation; Mayot 2017; Spray (Rudnick slides: "calibrate by profiling next to CalCOFI stations") | [read] SOP; [snippet] others |
+| Deep median 950–1000 m, then HPLC regression (satellite regression for gliders) | Median 950–1000 m | Per profile | Mayot et al. 2017 (NW Mediterranean, ships + BGC-Argo + gliders) | [read] |
+| Bottle regression, no dark | Offset and gain fitted to bottles | Deployment | OceanGliders SOP main recommendation; Mayot 2017; Spray (Rudnick slides: "calibrate by profiling next to CalCOFI stations") | [read] SOP, Mayot; [snippet] Rudnick |
 
 **Glider bottle-calibration details** [read]:
 - **GliderTools:** Huber regression against bottles with "the y-intercept
@@ -152,6 +152,33 @@ significant fluorescence in the deep sea, especially in low oxygen waters".
   - Result: slope 4.12, intercept −0.21, r² 0.66. The factory calibration
     read ~4× too high.
   - They applied the slope only.
+- **Mayot et al. 2017** (NW Mediterranean; ship CTDs, BGC-Argo, gliders):
+  1. Factory calibration "to convert the fluorescence signal into a nominal
+     [Chl-a]".
+  2. Deep offset = "the median value of fluorescence over the 950–1000 m
+     range", removed from the whole profile "except for deep mixing
+     conditions".
+  3. Median despiking.
+  4. NPQ correction (Xing 2012). For gliders, "only night profiles (between
+     22 P.M. and 2 A.M.)", averaged.
+  5. Per-platform least-squares regression against HPLC: same day, within
+     35 km, at matched density (Δσ < 0.03 kg m⁻³).
+  - **The intercept test:** "The linear regression provided two
+    coefficients: a scale factor (the slope) and a dark value (the
+    intercept). For each linear regression, the dark value was
+    systematically null (i.e., not statistically different from zero …), as
+    an offset had already been applied … Thus, only the scale factor needed
+    to be applied."
+  - **Slopes:** 1.5–3.5 for ship sensors, 0.44–0.88 for floats, so the gain
+    must be fitted per sensor.
+  - **Gliders without bottles** were calibrated against satellite ocean
+    colour (Lavigne et al. 2012). MAPD was 38% vs satellite and 23% vs HPLC:
+    "satisfying and similar results".
+  - **Lesson for us:** fitting a free intercept is the published test of
+    whether the deep offset is the true zero. For ECO sensors in water with
+    a small deep gradient (Mediterranean; Xing 2017 Table 2), it passed.
+    Our Spray PACE comparison in #27 is the same test in another form, and
+    it fails. Section 9 step 1 repeats it properly.
 
 ## 3. Spray specifics
 
@@ -428,7 +455,7 @@ estimated separately.
 | Deep-gradient check (+0.0012 per 100 m ≈ 0.012 per km, CA) | Xing's test: DO is valid if the deep gradient is < 0.01 mg m⁻³ km⁻¹ | — | **CA and Pacific NW are just above Xing's threshold**, similar to Xing's subtropical gyres (0.014–0.018). By Xing, the minimum offset is preferred there, but the expected difference is only ~0.01 |
 | Set temperature aside | Cetinić 2009 measured no temperature or pressure effect on glider ECO darks (16–25 °C lab; field to 40 m); Xing 2017 ignores temperature; Argo has no temperature term | Proctor & Roesler 2010 (older sensors) | Well supported for ECO. Not documented for Seapoint, but our data argue against it too |
 | 3-day running dark rather than one value per mission | Profile-specific darks (Thomalla 2018; Ryan-Keogh & Smith 2021, as cited by Mitchell 2024) allow for drift | Mission-specific darks (Ross 2017; Mitchell 2024), used when not every profile reaches a dark zone | Mitchell 2024 frames this as the field's main choice: per profile if every profile reaches a dark zone, per mission otherwise. A 3-day window is in between and suits drifting Sprays |
-| Night comparison against satellite (PACE) and Argo | D4.10 uses satellite matchups (OC5, GSM) for Argo DMQC | D4.10 found dark correction improved agreement; ours made it worse for Sprays | The contrast is evidence of a Spray-specific calibration problem (Section 7 A/D), not a flaw in dark correction itself |
+| Night comparison against satellite (PACE) and Argo | D4.10 uses satellite matchups (OC5, GSM) for Argo DMQC; Mayot 2017 calibrated glider fluorometers against satellite (Lavigne 2012), night profiles 22:00–02:00 only, and found it close to the HPLC calibration | D4.10 found dark correction improved agreement; ours made it worse for Sprays | The contrast is evidence of a Spray-specific calibration problem (Section 7 A/D), not a flaw in dark correction itself |
 | Drop glider bins ≥ 100 m (or where fluorescence < k × dark) | D4.10: the dark is the dominant error at low Chl; Xing MO zeroes data below the minimum | Argo doesn't mask by depth; it flags | No published standard for masking. A defensible statement is that bins where the dark is a large share of the signal carry dark-dominated error (D4.10). A signal-to-dark rule is closer to Argo-style QC than a fixed depth; a depth rule is needed where no dark exists |
 | Not subtracting the dark for Sprays | — | All published methods subtract a dark | Only defensible together with a reference calibration showing that raw Spray values match Chl (they do vs PACE/Argo in #27). Better: fit offset + gain per sensor type against Argo/CalCOFI (Section 9) |
 
@@ -443,6 +470,13 @@ estimated separately.
    - **Model:** `Chl_ref = g × (CHLA_spray − d)`. Free `d` vs `d` fixed at
      `dark_offset`: if the free fit gives `d ≈ dark_offset` with a larger
      `g`, explanation A holds.
+   - **Precedent: Mayot et al. 2017.** After removing the deep median, the
+     free intercept against HPLC was statistically zero, so only the slope
+     was applied. Use their matching rules: same day, within 35 km, density
+     difference < 0.03 kg m⁻³, night profiles 22:00–02:00 for gliders, with
+     a satellite fit (Lavigne 2012) where no bottles exist. If the Spray
+     intercept is significantly non-zero after subtracting `dark_offset`,
+     the deep floor is not the in-water zero (Section 7 D).
    - Fit per deployment or per sensor serial number. The Spray file gives the
      model but not the serial; check the DAC `instrument_fluorometer`
      attributes.
@@ -496,6 +530,8 @@ Read in full (primary):
 - Cetinić et al. 2009, Optics Express 17:15420 (`references/oe-17-18-15420.pdf`)
 - Zaba, Franks & Ohman 2021, JGR Oceans, doi:10.1029/2020JC016602
   (`references/JGR Oceans - 2021 - Zaba - ….pdf`)
+- Mayot et al. 2017, JGR Oceans 122:9999–10019, doi:10.1002/2016JC012052
+  (`references/JGR Oceans - 2017 - Mayot - ….pdf`)
 - Davis et al. 2008, L&O 53(5, part 2):2151, methods section (supplied by the
   user): <https://aslopubs.onlinelibrary.wiley.com/doi/abs/10.4319/lo.2008.53.5_part_2.2151>
 - Ours: [fish-pace/fish-pace-datasets#18](https://github.com/fish-pace/fish-pace-datasets/pull/18),
@@ -505,7 +541,6 @@ Read in full (primary):
 
 Search snippets only (not opened; check before citing):
 - Rollo et al. 2020, JGR Oceans: <https://agupubs.onlinelibrary.wiley.com/doi/full/10.1029/2019JC015804>
-- Mayot et al. 2017, JGR Oceans: <https://agupubs.onlinelibrary.wiley.com/doi/10.1002/2016JC012052>
 - Seapoint SCF manual: <http://www.seapoint.com/pdf/scf_um.pdf>; Sea-Bird
   Application Note 54: <https://calcofi.org/downloads/Instrument%20Manuals/SeaBird/Seapoint_appnote54.pdf>
 - Rudnick, Spray operations slides: <https://www.northerngulfinstitute.org/gulf-hypoxia/workshops/2013/presentations/D1G4P3-Rudnick.pdf>
