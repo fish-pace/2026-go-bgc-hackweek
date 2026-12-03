@@ -175,6 +175,8 @@ def main():
                     help="add log10 PACE chlor_a as an input next to the Rrs bands (Eli, 2026-12-02)")
     ap.add_argument("--glider-dark-table", type=Path, default=None,
                     help="with --glider-dark: dark (and gain) table instead of argo_7d")
+    ap.add_argument("--keep-deep-offset", action="store_true",
+                    help="with --glider-dark: keep deep_offset_flag deployments that have a dark (#27, 2026-12-03)")
     ap.add_argument("--spray-split", action="store_true", help="Spray gliders get their own type code and offset")
     ap.add_argument("--night-gliders", action="store_true",
                     help="keep only night glider rows (solar hour outside 6-18), train and test")
@@ -184,7 +186,8 @@ def main():
     args = ap.parse_args()
     d, feats, chl = run.load(run.DEFAULT_CACHE, args.platforms, glider_dark=args.glider_dark,
                             glider_below_dl=args.glider_below_dl,
-                            glider_dark_table=args.glider_dark_table, spray_split=args.spray_split)
+                            glider_dark_table=args.glider_dark_table, spray_split=args.spray_split,
+                            keep_deep_offset=args.keep_deep_offset)
     OPTS["skip_no_type"], OPTS["deploy_offset"] = args.skip_no_type, args.deploy_offset
     if args.night_gliders:
         # Published glider calibrations use night profiles only (Mayot et al.

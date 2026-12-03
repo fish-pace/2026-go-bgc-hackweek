@@ -193,12 +193,18 @@ def subtract_glider_dark(g: pd.DataFrame, chl: list, below_dl: str | None = None
     corr = net / (g["chla_ratio"].to_numpy(float) * gain.to_numpy(float))[:, None]
     g = g.copy()
     g.loc[has, chl] = corr[has]
+    # Rows with no dark still take the table's gain, so a no-ratio Spray table
+    # (gain = 1/chla_ratio, glider_spray_noratio.py) undoes the ratio on shelf
+    # Sprays too: released CHLA = FLUOR / chla_ratio exactly (checked 2026-12-03).
+    nodark = ~has & (gain.to_numpy(float) != 1.0)
+    g.loc[nodark, chl] = g.loc[nodark, chl].to_numpy(float) / gain.to_numpy(float)[nodark, None]
     print(f"glider dark subtracted on {has.sum()} of {len(g)} rows")
     return g
 
 
 def load(cache: Path, platforms=PLATFORMS_V1, glider_dark: bool = False, glider_below_dl: str | None = None,
-         glider_dark_table: Path | None = None, spray_split: bool = False) -> tuple[pd.DataFrame, list, list]:
+         glider_dark_table: Path | None = None, spray_split: bool = False,
+         keep_deep_offset: bool = False) -> tuple[pd.DataFrame, list, list]:
     t = fetch(cache, platforms)
     a = t["argo"].rename(columns={"LATITUDE": "lat", "LONGITUDE": "lon", "TIME": "time"})
     o = t["ooi"]
@@ -223,8 +229,17 @@ def load(cache: Path, platforms=PLATFORMS_V1, glider_dark: bool = False, glider_
         if "deep_offset_flag" in g:
             # 2026_11_26+: fluorometer reads > 0.2 below 300 m (mostly California
             # Current Sprays); the release notes say to drop these rows.
-            print(f"glider deep_offset_flag dropped: {int(g.deep_offset_flag.sum())} of {len(g)}")
-            g = g[~g["deep_offset_flag"].astype(bool)]
+            # keep_deep_offset (Eli, 2026-12-03, #27): the flag is "deep reading >
+            # 0.2", i.e. a large dark, which the dark subtraction removes. All
+            # 12,555 flagged rows in 2026_11_26 are Spray (21 deployments), all
+            # have an argo_7d dark, and once corrected their profiles and deep
+            # noise match the other Sprays. Rows without a dark are still dropped.
+            flag = g["deep_offset_flag"].astype(bool)
+            if keep_deep_offset and glider_dark:
+                tab = pd.read_parquet(glider_dark_table or GLIDER_DARK_TABLE, columns=["profile_id", "glider_dark"])
+                flag &= ~g["profile_id"].isin(tab.loc[tab.glider_dark.notna(), "profile_id"])
+            print(f"glider deep_offset_flag dropped: {int(flag.sum())} of {len(g)}")
+            g = g[~flag]
         if glider_dark:
             g = subtract_glider_dark(g, chl, glider_below_dl, glider_dark_table)
         parts.append(g.assign(platform="glider", instrument="glider-" + g["dataset_id"].astype(str),
