@@ -2,6 +2,9 @@
 # Poster v2 final glider configuration (Eli, 2026-12-03, #27): release 2026_11_26,
 # argo_7d dark, DL half, Spray without the Sauzede ratio, Spray own offset,
 # deep_offset_flag deployments kept (they have a dark). 5 repeats.
+# Superseded: kept Sprays scored much worse, so the final run is
+# glider_value_final.sh (flagged dropped); this output was renamed
+# runs/platform-glider-2026_11_26-final-keepflag.
 cd /home/jovyan/2026-go-bgc-hackweek/poster/analysis/split_design || exit 1
 export CHLAZ_DATA_RELEASE=2026_11_26
 R=~/shared-public/chla-z/split-design/runs; LOG=~/shared-public/chla-z/split-design/glider_dark/tests_stages.log

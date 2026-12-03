@@ -36,12 +36,22 @@ import run
 VARIANT = "1deg_30d"
 MODELS = ["argo_bias_cut100", "no_glider_train"]
 CUT_M = 100  # glider bins with top >= CUT_M are dropped
+# --final (Eli, 2026-12-03, poster v2): the final glider processing of
+# glider_final.sh (argo_7d dark, DL half, Spray without the Sauzede ratio,
+# Spray own offset) and no depth cut; the with-glider model is then named
+# argo_bias and is the same fit as run_platform's argo_bias (same seed, folds,
+# offsets), so this one run gives the poster predictions and the no-glider
+# comparison. deep_offset_flag Sprays stay out: kept, they scored much worse
+# (open 0-50 m r2 0.42 vs 0.67) and read 0.1-0.3 log10 low, so their gain is
+# off as well as their dark (Eli, 2026-12-03; runs/...-final-keepflag).
+WITH_NAME = "argo_bias_cut100"
 
 
 def run_unit(d, feats, bins, rep, out_dir: Path, n_jobs):
     seed = 1000 + rep
     folds = run.folds_for(d, "spacetime", VARIANT, seed)
     plat = d["platform"].to_numpy()
+    grp = d["bias_group"].to_numpy() if "bias_group" in d else plat
     X = d[feats].to_numpy(dtype=float)
     X_argo = X.copy()
     X_argo[:, feats.index("type")] = 0
@@ -59,13 +69,13 @@ def run_unit(d, feats, bins, rep, out_dir: Path, n_jobs):
         ly = np.log10(np.where(ok, y, np.nan))
         idx = np.flatnonzero(te)
         parts = []
-        for name, trm in [("argo_bias_cut100", tr), ("no_glider_train", tr_ng)]:
+        for name, trm in [(WITH_NAME, tr), ("no_glider_train", tr_ng)]:
             m = fit(trm, ly)
             bias = np.zeros(len(idx))
-            for k in ("ooi", "glider"):
-                trk = trm & (plat == k)
+            for k in set(grp) - {"argo"}:
+                trk = trm & (grp == k)
                 if trk.any():
-                    bias[plat[idx] == k] = (ly[trk] - m.predict(X_argo[trk])).mean()
+                    bias[grp[idx] == k] = (ly[trk] - m.predict(X_argo[trk])).mean()
             yp = m.predict(X_argo[idx]) + bias
             parts.append(pd.DataFrame({"row": idx, "bin": b, "fold": f, "design": name,
                                        "y": ly[idx].astype("float32"), "yhat": yp.astype("float32"),
@@ -89,7 +99,17 @@ def main():
     ap.add_argument("--out", type=Path, default=run.DEFAULT_OUT / "runs" / f"glider-value-{run.DATA_RELEASE}")
     ap.add_argument("--repeats", type=int, default=3)
     ap.add_argument("--n-jobs", type=int, default=os.cpu_count())
+    ap.add_argument("--final", action="store_true", help="final glider processing, no depth cut")
     args = ap.parse_args()
+    global WITH_NAME, MODELS
+    if args.final:
+        WITH_NAME = "argo_bias"
+        MODELS = [WITH_NAME, "no_glider_train"]
+        d, feats, chl = run.load(run.DEFAULT_CACHE, run.PLATFORMS_V2, glider_dark=True, glider_below_dl="half",
+                                 glider_dark_table=run.DEFAULT_OUT / "glider_dark" / "glider_dark_spray_noratio.parquet",
+                                 spray_split=True)
+        run_all(d, feats, chl, args)
+        return
     d, feats, chl = run.load(run.DEFAULT_CACHE, run.PLATFORMS_V2)
     deep = [b for b in chl if int(b.split("_")[1]) >= CUT_M]
     g = d["platform"] == "glider"
@@ -97,6 +117,10 @@ def main():
     d.loc[g, deep] = np.nan
     # Rows that lost every bin cannot be trained on or scored; drop them.
     d = d[d[chl].notna().any(axis=1)].reset_index(drop=True)
+    run_all(d, feats, chl, args)
+
+
+def run_all(d, feats, chl, args):
     print(f"rows {len(d)}: {d.platform.value_counts().to_dict()}")
     out = args.out / "preds"
     out.mkdir(parents=True, exist_ok=True)

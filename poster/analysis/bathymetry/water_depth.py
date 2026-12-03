@@ -107,7 +107,10 @@ def depth_class(z: pd.Series) -> pd.Series:
 
 def main():
     CACHE.mkdir(parents=True, exist_ok=True)
-    d, _, _ = run.load(run.DEFAULT_CACHE, run.PLATFORMS_V2)
+    # keep_deep_offset (poster v2 final, Eli 2026-12-03): the deep_offset_flag
+    # Spray deployments are training rows once dark-corrected, so they need a
+    # water depth too. The dark only changes values, not which rows exist.
+    d, _, _ = run.load(run.DEFAULT_CACHE, run.PLATFORMS_V2, glider_dark=True, keep_deep_offset=True)
     d["lon"] = d["lon180"]  # ETOPO is -180..180
 
     pos = (
