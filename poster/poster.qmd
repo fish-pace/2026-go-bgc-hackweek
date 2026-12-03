@@ -51,8 +51,8 @@ are in blocks/README.md and in a comment at the top of each block file.
 
 {{< include blocks/hyperspectral.qmd >}}
 
-::: {.colbreak}
-:::
+<!-- No column break here (2026-12-03): with the longer Data and Methods text block 1 moved
+     to column 3, and a break after it sent block 2 to page 2. Let blocks flow. -->
 
 {{< include blocks/coastal.qmd >}}
 

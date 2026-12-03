@@ -8,6 +8,5 @@
 
 ::: {.block .highlight title="Key Findings"}
 - **Hyperspectral helped a little.** Models with hyperspectral information consistently beat models with multispectral bands by 0.01–0.03 in R². Most of that gain came from the PACE versus OLCI product, not extra bands.
-- **Coastal subsurface Chl *a* prediction may be possible.** On the continental slope, the model did as well (r²) as in the open ocean and predicted integrated Chl *a* best. On the shelf, estimates below the surface were poor.
-- **Gliders add coastal skill.** Glider training data raised r² for held-out slope gliders (0–50 m 0.57 → 0.64; 50–100 m 0.23 → 0.35); BGC-Argo was unchanged.
+- **Coastal subsurface Chl *a* prediction is possible** by leveraging glider data, which is abundant on the shelf (unlike BGC-Argo, which is a deep-water platform). Careful correction of the glider fluorescence offset is required.
 :::

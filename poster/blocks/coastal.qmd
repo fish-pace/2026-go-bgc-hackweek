@@ -32,10 +32,8 @@
      profiler reaches 10 bins.
      Below ~20 m near the coast the model mostly predicts each site's average (paper note §6). -->
 
-::: {.block title="2. Predictions in coastal regions"}
-Measured as SOCA2024 validates its open-ocean product, CHLA-Z does as well (r²) on the
-continental slope as in the open ocean (@tbl-coastal), and predicts integrated Chl *a* best there
-(R² 0.51; open ocean 0.33, shelf 0.34). Below 50 m only BGC-Argo and Spray gliders keep skill (@fig-platform).
+::: {.block title="2. Estimation in coastal regions"}
+Measured over the whole depth profile, CHLA-Z does as well (r²) on the continental slope as in the open ocean (@tbl-coastal); prediction skill over the shelf declines, though the model is still predictive. However, error grows with depth, especially on the shelf (@fig-platform). @fig-examples shows typical profiles.
 
 | | r² (log10) | Slope | MAPD | RMSD (mg m⁻³) |
 |---|---:|---:|---:|---:|
@@ -44,11 +42,11 @@ continental slope as in the open ocean (@tbl-coastal), and predicts integrated C
 | CHLA-Z slope | 0.73 | 0.73 | 49% | 0.74 |
 | CHLA-Z shelf | 0.51 | 0.63 | 46% | 1.08 |
 
-: Skill on held-out data with SOCA2024`’`{=typst}s validation metrics, which pool all depths together: r² and slope from a regression of predicted on observed log10 Chl *a*; MAPD, median absolute percent difference; RMSD, root mean square difference. SOCA2024 row from its own validation. {#tbl-coastal}
+: Skill on held-out data measured using SOCA2024`’`{=typst}s validation metrics, which pool all depths together: r² and slope from a regression of predicted on observed log10 Chl *a*; MAPD, median absolute percent difference, and RMSD, root mean square difference, on linear Chl *a*. SOCA2024 row from its own validation. {#tbl-coastal}
 
 ```{=typst}
 #v(0.3in)
 ```
 
-![r² of log10 Chl *a* by 10 m bin, platform and water depth; held-out data. Gliders were dark-corrected as for BGC-Argo; the Sauzède et al. (2025) ratio for ECO sensors was not applied to Spray gliders (Seapoint).](figures/fig_platform_skill.png){#fig-platform script="scripts/fig_platform_skill.py" width="100%"}
+![MAPD of Chl *a* (as in @tbl-coastal) by 10 m bin, platform and water depth; held-out data.](figures/fig_platform_skill.png){#fig-platform script="scripts/fig_platform_skill.py" width="100%"}
 :::

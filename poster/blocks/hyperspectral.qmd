@@ -14,9 +14,8 @@
 ::: {.block title="1. Does hyperspectral help?"}
 We trained the same model on the same BGC-Argo profiles with three inputs:
 OLCI's 11 bands, the 11 PACE bands nearest them, and all 172 PACE bands. PACE-172
-scores higher than OLCI-11 in every repeat, but only by 0.01–0.03 in R², and
-most of that gain already comes from PACE's 11 bands, which points to the sensor
-rather than the extra bands.
+beat OLCI-11 in every repeat, but only by 0.01–0.03 in R², mostly from the
+sensor, not the extra bands.
 
 | Input | Trained on | 0–10 m | 50–60 m | 100–110 m | Integrated |
 |---|---|---:|---:|---:|---:|
