@@ -6,9 +6,9 @@ are the sizes a visitor sees on the poster. Poster body text is 32 pt.
 
 import matplotlib.pyplot as plt
 
-# One column of a 42 in poster with 3 columns, less the block padding.
+# One column of a 43 in poster with 3 columns, less the block padding.
 # Keep in sync with poster/_extensions/poster/typst-template.typ.
-COLUMN_WIDTH_IN = 11.8
+COLUMN_WIDTH_IN = 12.2  # (43 - 2 margin - 2 x 0.7 gutter) / 3 - 2 x 0.5 inset; 11.8 at 42 in
 DPI = 300
 
 
