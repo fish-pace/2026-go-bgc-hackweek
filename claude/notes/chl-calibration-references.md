@@ -58,6 +58,29 @@ Points that bear on our results:
    instruments; QARTOD gross range Chl < −0.2 or > 100 = probably bad
    (§5.5.2).
 
+**Do OOI need more than one offset? (checked 2026-12-03, Eli's question).**
+Residuals y − ŷ of run `glider-test-spray-split` (argo_bias, 2 repeats,
+release 2026_11_26; one OOI offset per bin), OOI rows by instrument class:
+- All 30 OOI instruments are ECO (FLORT triplets; FLORD duplets on Global
+  risers/upper WFPs and the deep profiler). No Seapoint-like second sensor
+  family, so no Spray-style type split.
+- Class means are small: shallow profilers +0.10 (0–50 m), WFP FLORT −0.05,
+  NSIF −0.05. Exceptions are small groups: FLORD on WFPs at 100–200 m −0.22
+  (5,834 preds), FLORD risers at 50–100 m −0.32 (490), shelf SPPs +0.08 / +0.51
+  (940 / 144).
+- Instrument mean residual (0–50 m) SD 0.17, and class explains only 25% of
+  that variance. **Argo float-to-float SD is the same or larger** (0.18–0.20,
+  floats with ≥ 50–200 preds), with no type offset. So the OOI spread is the
+  ordinary site/regional model error, not an OOI sensor effect.
+- Each OOI instrument sits at one site, so a per-instrument offset would
+  absorb regional model error (same caveat as glider test 3) and could not
+  be used at a new site.
+- Offsets also jump between years within an instrument (Irminger NSIF
+  −0.34 → −0.02; Pioneer N WFP −0.18 → +0.23), as the OOI guide's
+  "package exchange" point predicts. A fix would be a per-deployment in-situ
+  dark, which needs deployment IDs and the deep fetch (not in our table).
+- Conclusion: keep one OOI offset for the poster.
+
 Possible OOI follow-ups (not done; Eli to decide):
 - Deep OOI fetch (wire-following/deep profilers) → Argo-style dark per
   deployment, then refit; test whether the §3 per-site offsets shrink.
