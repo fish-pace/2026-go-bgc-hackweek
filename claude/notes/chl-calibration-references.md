@@ -71,6 +71,12 @@ Rudnick, Davis & Sherman 2016, *Spray Underwater Glider Operations*, JTECH
 "routinely carried … chlorophyll fluorometers"; **nothing on fluorometer
 calibration, dark or gain**. Davis et al. 2008 (acetone-calibrated gain in
 DCFE, no in-water zero; PR #30 note) remains the only description found.
+Rudnick et al. 2017, "A climatology of the California Current System from a
+network of underwater gliders", Prog. Oceanogr. 154:64–106,
+doi:10.1016/j.pocean.2017.03.002 [searched in full; file not kept, 45 MB of
+vector figures]: CUGN standard payload is a Doppler sonar and a **Seapoint**
+fluorometer, which "provides a metric of phytoplankton"; fluorescence is
+**not** in that climatology and nothing is said about its calibration.
 No published Spray-vs-bottle Chl gain was found. Our Argo-model calibration
 (Spray gain ≈ 0.6 of Argo, intercept = deep dark; §12g) is therefore new
 evidence; CUGN (Rudnick lab) is the source to ask, as PR #30 §9.6 suggests.
