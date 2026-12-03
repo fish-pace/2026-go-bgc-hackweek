@@ -40,6 +40,7 @@ TESTS = {
     "4 night gliders": ("glider-test-night", "argo_bias"),
     "3 base (same run)": ("glider-test-deploy-offset", "argo_bias"),
     "3 deployment offset": ("glider-test-deploy-offset", "argo_bias_dep"),
+    "5 Spray no Sauzede ratio": ("glider-test-spray-noratio", "argo_bias"),
 }
 
 

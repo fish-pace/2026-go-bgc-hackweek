@@ -694,3 +694,28 @@ confirms the mechanism (Spray gain ≈ 0.6, intercept = deep dark) but adds
 no skill beyond test 1. Night-only training is unnecessary. Deep glider bins
 (> 100 m) remain hard within a sensor type (r² ≤ 0.4 even with test 3's
 upper bound).
+
+### 12i. Test 5: Spray without the Sauzède ratio (2026-12-03)
+
+Motivated by CUGN's own calibration (Castelão & Rudnick slides: raw,
+offset-removed Spray ≈ 1.1–1.2 × MODIS) and §12g (raw dark-corrected Spray
+≈ 0.87 × Argo model); notes in `chl-calibration-references.md`.
+`glider_spray_noratio.py` writes a table with gain = 1 / chla_ratio on Spray
+rows (median ratio removed 1.47), so Spray = FLUOR − `argo_7d`; ECO gliders
+keep the ratio. Run `glider-test-spray-noratio`, dark + DL half, 2 repeats.
+
+| open ocean | base | 1 Spray offset | 5 no ratio |
+|---|---|---|---|
+| Spray bias 0–50 / 100–150 | +0.29 / +0.35 | +0.04 / +0.02 | +0.15 / +0.24 |
+| ECO bias 0–50 / 100–150 | −0.17 / −0.20 | −0.04 / +0.09 | −0.10 / −0.11 |
+| Spray r² 50–100 / 100–150 | 0.39 / 0.42 | 0.39 / 0.42 | 0.41 / 0.47 |
+| pooled glider r² open / slope / shelf | 0.68 / 0.64 / 0.56 | 0.78 / 0.75 / 0.59 | 0.73 / 0.68 / 0.56 |
+
+- Dropping the ratio halves the Spray–ECO level gap (0.46 → 0.25 log10)
+  but does not close it; within-type r² is the same or slightly better.
+  So the ECO-derived ratio is part of the Spray gain problem (PR #30 §9.2),
+  not all of it; the rest may be the Seapoint gain or the Sprays' region
+  (all California Current), which cannot be separated here.
+- Test 1 (own offset per sensor type) closes the gap fully and is simpler.
+  The two could be combined (no ratio for Seapoint, plus a sensor-type
+  offset); not run, as the offset absorbs the level either way.
