@@ -55,7 +55,7 @@ def main():
     rel = pd.read_parquet(run.DEFAULT_CACHE / run.TABLES["glider"],
                           columns=["profile_id", "dataset_id", "chla_ratio", "platform_type"]
                           + [c.replace("CHLA_", "CHLA_FLUOR_") for c in chl])
-    g = g[["profile_id", "solar_hour"] + feats].merge(rel, on="profile_id")
+    g = g[["profile_id"] + feats + (["solar_hour"] if "solar_hour" not in feats else [])].merge(rel, on="profile_id")
     a = d[d.platform == "argo"]
 
     pred = {}
