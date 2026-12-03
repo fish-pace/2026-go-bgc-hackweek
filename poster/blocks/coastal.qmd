@@ -33,7 +33,7 @@
      Below ~20 m near the coast the model mostly predicts each site's average (paper note §6). -->
 
 ::: {.block title="2. Estimation in coastal regions"}
-Measured over the whole depth profile, CHLA-Z does as well (r²) on the continental slope as in the open ocean (@tbl-coastal); prediction skill over the shelf declines, though the model is still predictive. However, error grows with depth, especially on the shelf (@fig-platform). @fig-examples shows typical profiles.
+Measured over the whole depth profile, CHLA-Z does as well (r²) on the continental slope as in the open ocean (@tbl-coastal); prediction skill over the shelf declines, though the model is still predictive. However, error grows with depth, especially on the shelf (@fig-platform). 
 
 | | r² (log10) | Slope | MAPD | RMSD (mg m⁻³) |
 |---|---:|---:|---:|---:|
@@ -42,11 +42,34 @@ Measured over the whole depth profile, CHLA-Z does as well (r²) on the continen
 | CHLA-Z slope | 0.73 | 0.73 | 49% | 0.74 |
 | CHLA-Z shelf | 0.51 | 0.63 | 46% | 1.08 |
 
-: Skill on held-out data measured using SOCA2024`’`{=typst}s validation metrics, which pool all depths together: r² and slope from a regression of predicted on observed log10 Chl *a*; MAPD, median absolute percent difference, and RMSD, root mean square difference, on linear Chl *a*. SOCA2024 row from its own validation. {#tbl-coastal}
+: Skill on held-out data with all depths pooled together (following SOCA2024). SOCA2024 row from its own validation. {#tbl-coastal}
 
 ```{=typst}
 #v(0.3in)
 ```
 
-![MAPD of Chl *a* (as in @tbl-coastal) by 10 m bin, platform and water depth; held-out data.](figures/fig_platform_skill.png){#fig-platform script="scripts/fig_platform_skill.py" width="100%"}
+## Glider data improves coastal skill
+
+Errors for glider data (@fig-platform) were higher than for BGC-Argo and OOI at 50–150 m in the open ocean and on the slope, possibly because glider fluorometer gains vary between deployments and gliders sample variable boundary-current waters. On the shelf, glider errors are no higher than in the open ocean or on the slope, and gliders cover shelf regions the other platforms do not. The value of coastal measurements can be seen in @tbl-glider: r² improved in every depth band and water depth. Held-out blocks share regions with training data from other months; this table measures the value of having sampled a region: coastal training data are needed to predict coastal profiles.
+
+![Median absolute percent difference (MAPD) of Chl *a* by 10 m bin; held-out data.](figures/fig_platform_skill.png){#fig-platform script="scripts/fig_platform_skill.py" width="100%"}
+
+<!-- Table 3 (Eli, 2026-12-03): runs/platform-glider-2026_11_26-final, design argo_bias vs
+     no_glider_train (same folds and seeds, trained without glider rows), scored on the same
+     held-out glider rows; r² = squared correlation of log10 values pooled over 5 repeats and the
+     10 m bins in each band; water depth from water_depth_2026_11_26. Debiased RMSE also improves,
+     so the gain is not only the platform offset. The 1 deg x 30 d split keeps the same region (often the
+     same deployment) at other times in training. Eli, 2026-12-03: that is part of the point, not
+     only a caveat: predictions are better where the region has been sampled before. It says nothing
+     about unsampled shelves; for the paper (Eli, 2026-12-03), map where predictions extrapolate in
+     predictor space (area of applicability, Meyer & Pebesma 2021) rather than a region hold-out.
+     Gliders also help an independent platform: held-out OOI r2 +0.02-0.04 on shelf/slope 0-100 m. -->
+
+| r², without → with gliders | 0–50 m | 50–100 m | 100–200 m |
+|---|---:|---:|---:|
+| Open ocean | 0.61 → 0.67 | 0.32 → 0.40 | 0.20 → 0.36 |
+| Slope | 0.57 → 0.64 | 0.23 → 0.35 | 0.11 → 0.35 |
+| Shelf | 0.37 → 0.50 | 0.12 → 0.17 | 0.03 → 0.12 |
+
+: r² of log10 Chl *a* for held-out glider data (1° × 30-day blocks), from models without and with glider data. {#tbl-glider}
 :::

@@ -1,4 +1,8 @@
-<!-- Integrated column (2026-11-24): same definition as Figure 3, profiles with >= 10 observed
+<!-- r² not R² (Eli, 2026-12-03): Table 1 now uses the squared correlation, as Table 2, Figure 3
+     and Table 3 do. Recomputed from runs/hyperspectral (argo__*): per-bin values are the same to
+     2 decimals; integrated R² 0.27/0.29/0.30/0.29/0.32 became r² 0.35/0.37/0.38/0.36/0.39.
+     PACE-172 minus OLCI-11 r² is positive in every repeat (0.005-0.035 by column).
+     Integrated column (2026-11-24): same definition as Figure 3, profiles with >= 10 observed
      bins, Chl a x 10 m summed over them, R² on log10, mean of 5 repeats (was >= 5 contiguous bins).
      Block: 1. Does hyperspectral help? (#10). Budget: about 90 words + table (5 rows).
      Draft by the agent, 2026-11-23, for Eli to edit. Numbers: fish-pace-datasets 2026_11_23;
@@ -14,16 +18,16 @@
 ::: {.block title="1. Does hyperspectral help?"}
 We trained the same model on the same BGC-Argo profiles with three inputs:
 OLCI's 11 bands, the 11 PACE bands nearest them, and all 172 PACE bands. PACE-172
-beat OLCI-11 in every repeat, but only by 0.01–0.03 in R², mostly from the
+beat OLCI-11 in every repeat, but only by 0.01–0.03 in r², mostly from the
 sensor, not the extra bands.
 
 | Input | Trained on | 0–10 m | 50–60 m | 100–110 m | Integrated |
 |---|---|---:|---:|---:|---:|
-| OLCI-11 | Both | 0.75 | 0.57 | 0.39 | 0.27 |
-| PACE-11 | Both | 0.75 | 0.59 | 0.40 | 0.29 |
-| PACE-172 | Both | 0.76 | 0.60 | 0.41 | 0.30 |
-| OLCI-11 | All, 2.5× | 0.76 | 0.58 | 0.40 | 0.29 |
-| PACE-172 | All, 1.9× | **0.77** | **0.61** | **0.42** | **0.32** |
+| OLCI-11 | Both | 0.75 | 0.57 | 0.39 | 0.35 |
+| PACE-11 | Both | 0.75 | 0.59 | 0.40 | 0.37 |
+| PACE-172 | Both | 0.76 | 0.60 | 0.41 | 0.38 |
+| OLCI-11 | All, 2.5× | 0.76 | 0.58 | 0.40 | 0.36 |
+| PACE-172 | All, 1.9× | **0.77** | **0.61** | **0.42** | **0.39** |
 
-: R² of log10 Chl *a* for BGC-Argo, scored on the same held-out profiles (space-time split, mean of 5 repeats). {#tbl-hyperspectral}
+: r² of log10 Chl *a* for BGC-Argo, scored on the same held-out profiles (space-time split, mean of 5 repeats). Trained on: Both, profiles with PACE and OLCI matchups; All, every profile with that sensor's matchups (× the number in Both). {#tbl-hyperspectral}
 :::

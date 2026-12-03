@@ -47,7 +47,17 @@ are in blocks/README.md and in a comment at the top of each block file.
 
 {{< include blocks/data.qmd >}}
 
+<!-- Flexible gaps (2026-12-03): share column 2's spare height between its blocks so block 1
+     ends at the bottom, as the other columns do. -->
+```{=typst}
+#v(1fr)
+```
+
 {{< include blocks/methods.qmd >}}
+
+```{=typst}
+#v(1fr)
+```
 
 {{< include blocks/hyperspectral.qmd >}}
 
@@ -58,7 +68,7 @@ are in blocks/README.md and in a comment at the top of each block file.
 
 {{< include blocks/key-points.qmd >}}
 
-{{< include blocks/next-steps.qmd >}}
+<!-- Next Steps cut for space (Eli, 2026-12-03); blocks/next-steps.qmd is kept. -->
 
 <!-- Conclusions: left out for space; Key Points carry the conclusions (Eli to decide). blocks/conclusions.qmd is kept. -->
 <!-- No References block: Eli, 2026-11-23, not needed. -->
