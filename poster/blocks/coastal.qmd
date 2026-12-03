@@ -1,4 +1,10 @@
-<!-- Block: 2. Is there hope for coastal regions? (#11). Budget: about 70 words + figure + table.
+<!-- v2 final (Eli, 2026-12-03, #27): release 2026_11_26, runs/platform-glider-2026_11_26-final
+     (glider_value_final.sh: final glider processing, 5 repeats). Integrated figure replaced by the
+     platform skill figure (scripts/fig_platform_skill.py); integrated R² now in the text (from
+     scripts/fig_profiles_by_class.py output: open 0.33, slope 0.51, shelf 0.34). Table numbers from the
+     same script. Platform r² by band: analysis/split_design/skill_by_depth_platform.py. The notes
+     below are from the first print (release 2026_11_24) unless stated.
+     Block: 2. Is there hope for coastal regions? (#11). Budget: about 70 words + figure + table.
      Draft by the agent, 2026-11-24, for Eli to edit. Source: scripts/fig_profiles_by_class.py
      (prints the table). Run: split-design/runs/platform-glider, design "argo_bias" (v2, #22: Argo +
      OOI + glider, release 2026_11_24; QC'd data, fish-pace-datasets#13; all OOI windows; every row
@@ -27,17 +33,16 @@
      Below ~20 m near the coast the model mostly predicts each site's average (paper note §6). -->
 
 ::: {.block title="2. Predictions in coastal regions"}
-Measured as SOCA2024 validates its open-ocean product, CHLA-Z does about as well (r²) on the
-continental slope as in the open ocean (@tbl-coastal), and it predicts integrated Chl *a*
-best on the slope (@fig-coastal). On the shelf it captures the surface but not the profile:
-predictions are often too flat, and few whole shelf profiles exist.
+Measured as SOCA2024 validates its open-ocean product, CHLA-Z does as well (r²) on the
+continental slope as in the open ocean (@tbl-coastal), and predicts integrated Chl *a* best there
+(R² 0.51; open ocean 0.33, shelf 0.34). Below 50 m only BGC-Argo and Spray gliders keep skill (@fig-platform).
 
 | | r² (log10) | Slope | MAPD | RMSD (mg m⁻³) |
 |---|---:|---:|---:|---:|
 | SOCA2024 (open ocean) | 0.83 | 0.82 | 30% | 0.19 |
-| CHLA-Z open ocean | 0.68 | 0.69 | 43% | 0.22 |
-| CHLA-Z slope | 0.67 | 0.71 | 44% | 0.56 |
-| CHLA-Z shelf | 0.30 | 0.42 | 45% | 0.75 |
+| CHLA-Z open ocean | 0.73 | 0.71 | 45% | 0.27 |
+| CHLA-Z slope | 0.73 | 0.73 | 49% | 0.74 |
+| CHLA-Z shelf | 0.51 | 0.63 | 46% | 1.08 |
 
 : Skill on held-out data with SOCA2024`’`{=typst}s validation metrics, which pool all depths together: r² and slope from a regression of predicted on observed log10 Chl *a*; MAPD, median absolute percent difference; RMSD, root mean square difference. SOCA2024 row from its own validation. {#tbl-coastal}
 
@@ -45,5 +50,5 @@ predictions are often too flat, and few whole shelf profiles exist.
 #v(0.3in)
 ```
 
-![Integrated Chl *a* (sum over the observed 10 m bins to 200 m), observed vs predicted, for profiles with at least 10 observed bins, by water depth (ETOPO 2022). Dashed: 1:1; dotted: ±50%. Held-out data, space-time split, all platforms.](figures/fig_profiles_by_class.png){#fig-coastal script="scripts/fig_profiles_by_class.py" width="100%"}
+![r² of log10 Chl *a* by 10 m bin, platform and water depth; held-out data. Gliders were dark-corrected as for BGC-Argo; the Sauzède et al. (2025) ratio for ECO sensors was not applied to Spray gliders (Seapoint).](figures/fig_platform_skill.png){#fig-platform script="scripts/fig_platform_skill.py" width="100%"}
 :::

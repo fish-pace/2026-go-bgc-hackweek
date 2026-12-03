@@ -62,7 +62,7 @@ def skill(run_name: str) -> pd.DataFrame:
 def main(run_name: str = RUN):
     apply_style()
     s = skill(run_name)
-    fig, ax = plt.subplots(1, 3, figsize=(COLUMN_WIDTH_IN, 4.6), sharex=True, sharey=True)
+    fig, ax = plt.subplots(1, 3, figsize=(COLUMN_WIDTH_IN, 3.8), sharex=True, sharey=True)
     for a, (cls, title) in zip(ax, CLASSES):
         for key, (label, color, ls) in STYLE.items():
             q = s[(s.depth_class == cls) & (s.platform == key)].set_index("z")
