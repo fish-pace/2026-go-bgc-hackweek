@@ -155,7 +155,50 @@ def qc_exclude(df: pd.DataFrame, id_col: str = "profile_id") -> pd.Series:
     return key.isin(ex["inst"] + "_" + ex["month"])
 
 
-def load(cache: Path, platforms=PLATFORMS_V1) -> tuple[pd.DataFrame, list, list]:
+GLIDER_DARK_TABLE = DEFAULT_OUT / "glider_dark" / "glider_dark_argo_7d.parquet"
+
+
+GLIDER_NOISE_TABLE = DEFAULT_OUT / "glider_dark" / "deployment_noise.csv"
+DL_K = 3.0
+
+
+def subtract_glider_dark(g: pd.DataFrame, chl: list, below_dl: str | None = None,
+                         table: Path | None = None) -> pd.DataFrame:
+    """Dark-correct glider bins (Eli, 2026-12-02, #27): CHLA = (CHLA_FLUOR -
+    dark) / chla_ratio, dark = argo_7d from glider_dark_methods.py (Argo's
+    DARK' over the whole track). Rows with no dark (gliders that never reach
+    300 m: shelf) keep the released Sauzède-only values. Bins that end up
+    <= 0 are dropped by the log10 step, as Argo's are. Gain is not touched.
+    Notes: claude/notes/paper-leakage-and-ooi-sites.md 12d."""
+    # `table` swaps in another dark (and optionally a gain): the Argo-model
+    # calibration of glider_argo_calib.py (#27, 2026-12-03) writes glider_dark
+    # and glider_gain; corrected = (FLUOR - dark) / (gain x chla_ratio).
+    tab = pd.read_parquet(table or GLIDER_DARK_TABLE).set_index("profile_id")
+    dark = g["profile_id"].map(tab["glider_dark"])
+    gain = g["profile_id"].map(tab["glider_gain"]).fillna(1.0) if "glider_gain" in tab else pd.Series(1.0, index=g.index)
+    has = dark.notna().to_numpy()
+    fl = g[[c.replace("CHLA_", "CHLA_FLUOR_") for c in chl]].to_numpy(float)
+    net = fl - dark.to_numpy(float)[:, None]
+    if below_dl:
+        # Detection limit (Eli, 2026-12-02): after the dark is subtracted, deep
+        # glider bins are sensor noise near 0, which log10 blows up into large
+        # swings. DL = DL_K x the deployment's deep-sample noise (robust SD
+        # around each profile's median below 300 m; floored by the sensor's
+        # step where the MAD is 0), from glider_dark_methods.write_noise_table.
+        nz = pd.read_csv(GLIDER_NOISE_TABLE, index_col="dataset_id")["sigma_used"]
+        dl = (DL_K * g["dataset_id"].map(nz)).to_numpy(float)[:, None]
+        low = has[:, None] & np.isfinite(net) & np.isfinite(dl) & (net < dl)
+        net = np.where(low, np.nan if below_dl == "drop" else dl / 2, net)
+        print(f"glider bins below detection ({below_dl}): {int(low.sum())} of {int(np.isfinite(fl[has]).sum())}")
+    corr = net / (g["chla_ratio"].to_numpy(float) * gain.to_numpy(float))[:, None]
+    g = g.copy()
+    g.loc[has, chl] = corr[has]
+    print(f"glider dark subtracted on {has.sum()} of {len(g)} rows")
+    return g
+
+
+def load(cache: Path, platforms=PLATFORMS_V1, glider_dark: bool = False, glider_below_dl: str | None = None,
+         glider_dark_table: Path | None = None, spray_split: bool = False) -> tuple[pd.DataFrame, list, list]:
     t = fetch(cache, platforms)
     a = t["argo"].rename(columns={"LATITUDE": "lat", "LONGITUDE": "lon", "TIME": "time"})
     o = t["ooi"]
@@ -164,7 +207,8 @@ def load(cache: Path, platforms=PLATFORMS_V1) -> tuple[pd.DataFrame, list, list]
         [c for c in o.columns if c.startswith("CHLA_") and c[-1].isdigit()],
         key=lambda c: int(c.split("_")[1]),
     )
-    keep = ["profile_id", "time", "lat", "lon", "pace_Rrs_lat", "pace_Rrs_lon"] + rrs + chl
+    # pace_chlor_a is carried for run_platform.py --add-chl (not a default input).
+    keep = ["profile_id", "time", "lat", "lon", "pace_Rrs_lat", "pace_Rrs_lon", "pace_chlor_a"] + rrs + chl
 
     a = a.assign(platform="argo", instrument="argo-" + a["PLATFORM_NUMBER"].astype(str))
     o = o.assign(
@@ -181,11 +225,26 @@ def load(cache: Path, platforms=PLATFORMS_V1) -> tuple[pd.DataFrame, list, list]
             # Current Sprays); the release notes say to drop these rows.
             print(f"glider deep_offset_flag dropped: {int(g.deep_offset_flag.sum())} of {len(g)}")
             g = g[~g["deep_offset_flag"].astype(bool)]
-        parts.append(g.assign(platform="glider", instrument="glider-" + g["dataset_id"].astype(str)))
-    d = pd.concat([x[keep + ["platform", "instrument"]] for x in parts], ignore_index=True)
+        if glider_dark:
+            g = subtract_glider_dark(g, chl, glider_below_dl, glider_dark_table)
+        parts.append(g.assign(platform="glider", instrument="glider-" + g["dataset_id"].astype(str),
+                              ptype=g["platform_type"].astype(str)))
+    a["ptype"], o["ptype"] = "argo", "ooi"
+    d = pd.concat([x[keep + ["platform", "instrument", "ptype"]] for x in parts], ignore_index=True)
     d = d.dropna(subset=rrs, how="all")
     d["solar_hour"] = solar_hour(d["time"], d["lon"])
     d["type"] = d["platform"].map(PLATFORM_CODE).astype(int)
+    # bias_group: which platform offset a row gets in run_platform's argo_bias.
+    # spray_split (#27, 2026-12-03): Spray gliders carry Seapoint fluorometers
+    # (acetone-calibrated, no in-water zero), the others WET Labs ECO sensors
+    # (claude/notes/glider-chl-deep-offset.md 3-4), so they get their own type
+    # code and offset; "platform" stays "glider" for every analysis.
+    d["bias_group"] = d["platform"]
+    if spray_split:
+        sp = (d["platform"] == "glider") & d["ptype"].str.contains("Spray", na=False)
+        d.loc[sp, "bias_group"] = "glider_spray"
+        d.loc[sp, "type"] = max(PLATFORM_CODE.values()) + 1
+        print(f"spray_split: {int(sp.sum())} Spray rows get their own type and offset")
 
     deep = [c for c in chl if 100 <= 0.5 * sum(map(int, c.split("_")[1:])) <= 200]
     bad = flag_deep_biofouling(d, deep)

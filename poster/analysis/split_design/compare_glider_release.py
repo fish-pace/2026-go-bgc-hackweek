@@ -37,6 +37,9 @@ SHARED = Path.home() / "shared-public" / "chla-z"
 RUNS = {
     "old (2026_11_24, poster)": ("platform-glider", "2026_11_24"),
     "new (2026_11_26)": ("platform-glider-2026_11_26", "2026_11_26"),
+    # Glider dark subtracted (argo_7d; shelf gliders uncorrected), Eli 2026-12-02:
+    #   run_platform.py --glider-dark --out .../platform-glider-2026_11_26-dark
+    "new + glider dark (argo_7d)": ("platform-glider-2026_11_26-dark", "2026_11_26"),
 }
 FIG_DIR = HERE / "figures_2026_11_26"
 ORDER = ["open ocean", "slope", "shelf"]

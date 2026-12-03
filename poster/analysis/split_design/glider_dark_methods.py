@@ -211,5 +211,63 @@ def main():
     s.to_csv(OUT / "surface_night_ratio.csv", index=False)
 
 
+
+DARK_TABLE = OUT / "glider_dark_argo_7d.parquet"
+
+
+def write_dark_table() -> Path:
+    """The dark Eli chose (2026-12-02) for every glider window: argo_7d, else
+    the deployment's argo_all (deep-diving deployment, no deep profile within
+    3 days), else NaN = not corrected (gliders that never reach 300 m: shelf).
+    Read by run.load(glider_dark=True)."""
+    g, _ = window_table(profiles())
+    dark = g["argo_7d"].fillna(g["argo_all"])
+    src = np.where(g["argo_7d"].notna(), "argo_7d", np.where(g["argo_all"].notna(), "argo_all", "none"))
+    t = pd.DataFrame({"profile_id": g["profile_id"], "glider_dark": dark, "dark_source": src})
+    t.to_parquet(DARK_TABLE)
+    print(t.dark_source.value_counts().to_string())
+    return DARK_TABLE
+
+
+NOISE_TABLE = OUT / "deployment_noise.csv"
+
+
+def write_noise_table() -> Path:
+    """Deep-sample noise per deployment, for the detection limit in
+    run.subtract_glider_dark (Eli, 2026-12-02). From the raw samples below
+    300 m: sigma = 1.4826 x MAD of (sample - its profile's median). Coarsely
+    quantised sensors give MAD 0 (23 deployments), so sigma_used = sigma, else
+    the smallest step between distinct readings, else the plain SD."""
+    rows = []
+    for d in sorted(cg.DEEP_DIR.iterdir()):
+        fs = sorted(d.glob("*.csv.gz"))
+        if not fs:
+            continue
+        qc = cg.meta().loc[d.name, "qc_var"]
+        qc = qc if isinstance(qc, str) and qc else None
+        x = cg._standard(pd.concat([pd.read_csv(f) for f in fs]), d.name)
+        ok = x.chlorophyll_a.between(*cg.CHL_RANGE, inclusive="neither")
+        if qc and qc in x:
+            ok &= x[qc].isin(cg.QC_KEEP)
+        x = x[ok]
+        if len(x) < 50:
+            continue
+        r = x.chlorophyll_a - x.groupby(cg._pkey(x)).chlorophyll_a.transform("median")
+        dif = np.diff(np.unique(np.round(x.chlorophyll_a, 6)))
+        step = dif[dif > 0].min() if (dif > 0).any() else np.nan
+        rows.append({"dataset_id": d.name, "n": len(x), "sigma": 1.4826 * np.median(np.abs(r)),
+                     "sd": r.std(), "step": step})
+    t = pd.DataFrame(rows).set_index("dataset_id")
+    t["sigma_used"] = t.sigma.where(t.sigma > 0, t.step.where(t.step > 0, t.sd))
+    t.to_csv(NOISE_TABLE)
+    print(t.sigma_used.describe().round(4).to_string())
+    return NOISE_TABLE
+
+
 if __name__ == "__main__":
-    main()
+    if "--write" in sys.argv:
+        write_dark_table()
+    elif "--noise" in sys.argv:
+        write_noise_table()
+    else:
+        main()
