@@ -17,6 +17,8 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+import run
+
 SHARED = Path.home() / "shared-public/chla-z"
 RUNS = SHARED / "split-design/runs"
 DEPTH = SHARED / "bathymetry/water_depth_2026_11_26.parquet"
@@ -41,6 +43,18 @@ TESTS = {
 }
 
 
+# Spray (Seapoint) vs ECO (Slocum, Seaglider). Test 1 showed that pooled glider
+# r^2 rises when the model separates the two types' levels while r^2 within
+# each type is unchanged, so every test is also scored within type (r^2, bias
+# = mean(yhat - y), RMSE).
+_pt = pd.read_parquet(run.DEFAULT_CACHE / run.TABLES["glider"], columns=["profile_id", "platform_type"])
+SENSOR = pd.Series(np.where(_pt.platform_type.str.startswith("Spray"), "Spray", "ECO"), index=_pt.profile_id)
+
+
+def rmse(q):
+    return float(np.sqrt(np.mean((q.yhat - q.y) ** 2))) if len(q) else np.nan
+
+
 def r2(q):
     return np.corrcoef(q.y, q.yhat)[0, 1] ** 2 if len(q) > 2 else np.nan
 
@@ -54,6 +68,7 @@ def load(run_name, design):
     p["top"] = p["bin"].str.split("_").str[1].astype(int)
     p["band"] = pd.cut(p["top"], BANDS, labels=LABELS)
     p["night"] = p["profile_id"].str[-3:].isin(NIGHT_WIN)
+    p["sensor"] = p.profile_id.map(SENSOR).fillna("")
     return p
 
 
@@ -72,6 +87,12 @@ def summarize(p, night_only_gliders=False):
             for band in LABELS:
                 rows[(dc, f"{pl} {band}")] = r2(q[(q.platform == pl) & (q.band == band)])
         rows[(dc, "n glider bins")] = len(gq)
+        for sn in ["Spray", "ECO"]:
+            for band in LABELS:
+                sq = gq[(gq.sensor == sn) & (gq.band == band)]
+                rows[(dc, f"{sn} {band} r2")] = r2(sq)
+                rows[(dc, f"{sn} {band} bias")] = (sq.yhat - sq.y).mean()
+                rows[(dc, f"{sn} {band} rmse")] = rmse(sq)
     return pd.Series(rows)
 
 
@@ -93,6 +114,9 @@ def main():
     print(t.loc[(slice(None), ["all", "argo+ooi", "glider", "glider <100m", "n glider bins"]), main_cols].round(3).to_string())
     print("\n== r2 by depth band and platform ==")
     keep = [k for k in t.index if any(k[1].startswith(x) for x in ("argo 1", "argo 5", "glider 0", "glider 5", "glider 1", "argo 0"))]
+    print(t.loc[keep, main_cols].round(2).to_string())
+    print("\n== glider by sensor type (r2, bias, rmse) ==")
+    keep = [k for k in t.index if k[1].startswith(("Spray", "ECO"))]
     print(t.loc[keep, main_cols].round(2).to_string())
     print("\n== night glider rows only (compare test 4 here) ==")
     nc = [c for c in t.columns if c.endswith("[night gliders]")]
