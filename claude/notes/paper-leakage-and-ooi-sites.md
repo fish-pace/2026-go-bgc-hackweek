@@ -612,3 +612,85 @@ IQR of a − dark: −0.014 to 0.012; IQR of b 0.58–1.14.
   (a − deployment median `argo_7d`) and gain = b on 39,086 windows; other
   deployments keep `argo_7d` (21,948 + 939 `argo_all`); 31,544 shelf windows
   uncorrected.
+
+### 12h. Correction tests 1–4: results (2026-12-03)
+
+Chain `glider_tests_chain.sh` (08:09–09:35 UTC, 15 GB / 4-core hub, one fit
+at a time, ~8.5 min per repeat without `no_type`). All on dark + DL half, 2
+repeats, same folds. Summary: `glider_dark/glider_tests_summary.{csv,txt}`
+(`compare_glider_tests.py`). **Glider r² is reported within sensor type
+(Spray vs ECO = Slocum + Seaglider)**, because pooled glider r² rises
+whenever a test removes the Spray/ECO level difference while within-type
+skill is unchanged. Argo + OOI r² is unchanged (±0.01) in every test.
+
+Within-type r² (bias = mean(ŷ − y), log10), open ocean:
+
+| | base | 1 Spray offset | 2 Argo-model calib | 4 night (night rows) | 3 deployment offset |
+|---|---|---|---|---|---|
+| Spray 0–50 | 0.67 (+0.29) | 0.67 (+0.04) | 0.68 (+0.11) | 0.62 vs 0.62 | 0.79 (+0.03) |
+| Spray 50–100 | 0.39 (+0.23) | 0.39 (−0.02) | 0.40 (+0.06) | 0.39 vs 0.39 | 0.57 (−0.01) |
+| Spray 150–200 | 0.06 (+0.32) | 0.06 (+0.03) | 0.04 (+0.14) | 0.06 vs 0.06 | 0.33 (+0.05) |
+| ECO 0–50 | 0.51 (−0.17) | 0.51 (−0.04) | 0.54 (−0.04) | 0.46 vs 0.46 | 0.65 (−0.01) |
+| ECO 50–100 | 0.37 (−0.20) | 0.36 (−0.01) | 0.38 (−0.04) | 0.37 vs 0.36 | 0.50 (−0.04) |
+| ECO 150–200 | 0.03 (−0.22) | 0.03 (+0.06) | 0.01 (−0.02) | 0.03 vs 0.03 | 0.38 (−0.01) |
+| pooled glider (open / slope / shelf) | 0.68 / 0.64 / 0.56 | 0.78 / 0.75 / 0.59 | 0.74 / 0.70 / 0.56 | 0.68 / 0.64 / 0.53 | 0.84 / 0.82 / 0.67 |
+
+Slope and shelf follow the same pattern (summary csv).
+
+**1. Spray own offset** (Cetinić 2009; PR #30 §9.1 per sensor type). Removes
+the systematic Spray/ECO bias: with one shared glider offset, Sprays were
+over-predicted by +0.2–0.35 log10 and ECO gliders under-predicted by
+−0.15–0.35 (the shared offset sits between them). +0.3 log10 ≈ ×2, close to
+the Spray gain 0.6 (×1.7) from test 2, two independent routes to the same
+calibration gap. Within-type r² unchanged: it fixes level, not shape. Cheap,
+no reference data; **recommended as the default** whenever gliders of both
+sensor types are pooled. It also means earlier pooled glider r² (§12c table)
+mixed two differently calibrated sensors.
+
+**2. Argo-model calibration** (Mayot 2017 free intercept; D4.10). Per
+deployment dark + gain from §12g. Removes most of the Spray/ECO bias
+(Spray +0.29 → +0.11; the rest is Sprays without a fit, e.g. shallow or
+failed) and leaves within-type r² within ±0.05. Same effect as test 1 with
+more machinery, but its value is physical: it shows the gap is a gain and
+gives a calibration that could be applied to the data themselves.
+
+**4. Night gliders only** (Mayot 2017 night profiles; OOI guide §5.5.5
+night-only for fixed sensors). Scored on the same night glider rows, training
+without daytime glider data changes nothing (all cells ±0.03). Daytime NPQ
+does not hurt the model, presumably because solar hour is an input
+(rebuilt-data note: NPQ bias vs solar hour). No reason to drop daytime
+gliders; an explicit NPQ correction (Thomalla 2018, Xing 2018) is low
+priority.
+
+**3. Deployment offset** (Mitchell 2024 mission-specific calibration;
+Argo delayed-mode per-float adjustment). Largest gain by far: within-type
+deep r² 0.03 → 0.38 (ECO open 150–200 m), 0.06 → 0.33 (Spray); bias ≈ 0
+everywhere off the shelf. **But it is an upper bound, not a calibration
+result:**
+- the offset is per deployment *and per 10 m bin*, so it carries each
+  deployment's mean profile (its region's real Chl, its dark residual, its
+  gain) not just one sensor constant;
+- it is estimated from the same deployment's rows in other 1° × 30 d blocks,
+  which can be adjacent in space and time to the test rows;
+- so it is close to "the model knows each glider's mean profile", the same
+  question as §7 for OOI sites. It cannot be applied to a new deployment or
+  a place without glider data.
+- What it does show: most remaining deep glider error is
+  between-deployment level, not within-deployment variation the Rrs could
+  explain.
+
+A cleaner version, not run: one offset per deployment across all bins (a
+single log gain), or offsets estimated only from blocks far (> 1 deployment
+segment) from the test rows. Test 2 is close to the first (one gain + one
+dark per deployment) and gave little within-type gain, which suggests the
+test-3 gain comes from per-depth deployment levels (regional deep Chl and
+dark residuals), not from the gain.
+
+**Bottom line for the methods.** Dark-correct (argo_7d, §12d), handle
+below-DL bins (half), give each sensor type its own offset (test 1). That
+removes the calibration bias between Spray and ECO gliders at no cost to
+Argo/OOI. Per-deployment calibration against an Argo model (test 2)
+confirms the mechanism (Spray gain ≈ 0.6, intercept = deep dark) but adds
+no skill beyond test 1. Night-only training is unnecessary. Deep glider bins
+(> 100 m) remain hard within a sensor type (r² ≤ 0.4 even with test 3's
+upper bound).
