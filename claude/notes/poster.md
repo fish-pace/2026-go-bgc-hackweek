@@ -15,15 +15,15 @@ The poster board number arrives by email in mid-November 2026.
 
 ## Design choices made while building #2
 
-- **43 × 43 in** (was 42; Eli, 2026-12-03, after AGU said 43 × 43 is allowed, to fit Next Steps). AGU26 boards are shared between
-  two presenters, so leave a margin.
+- **44 × 44 in**, AGU26's maximum (Eli, 2026-12-03; was 42, then 43, to fit the glider table).
+  Boards are shared between two presenters; 44 leaves no margin on the board.
 - **Figure scripts are a separate step** (`make figures`), not Quarto
   `pre-render`, because real figure scripts will be slow. Generated figures are
   committed; `poster.pdf` is not.
-- **Figures are drawn at printed size** (one column is 12.2 in, at 300 dpi), so
+- **Figures are drawn at printed size** (one column is 12.5 in, at 300 dpi), so
   font sizes in points match the poster. The width is set in
   `scripts/poster_style.py` and has to stay in step with the column math in
-  `typst-template.typ`: (43 − 2 margin − 2 × 0.7 gutter) / 3 − 2 × 0.5 inset = 12.2 in (11.8 at 42 in).
+  `typst-template.typ`: (44 − 2 margin − 2 × 0.7 gutter) / 3 − 2 × 0.5 inset = 12.53 in, rounded to 12.5 (11.8 at 42 in).
 - **Roboto is bundled in `poster/fonts/`.** With system fonts, Typst on the hub
   chose Roboto *Condensed* for "Roboto", and other machines would fall back to
   something else.

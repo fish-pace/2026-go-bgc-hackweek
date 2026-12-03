@@ -4,8 +4,8 @@ Poster for AGU26, session A43L (Thursday 10 December 2026, 14:15–17:45 PST,
 Moscone Center Halls ABC). Planning is in issue #1.
 
 The poster is written in plain Markdown in `poster.qmd` and rendered by Quarto
-through Typst to a 43 × 43 in PDF. AGU allows 43 × 43 in, and boards are
-shared, so we leave a margin. Every figure is made by a script in `scripts/`, and
+through Typst to a 44 × 44 in PDF, AGU26's maximum (boards are shared between two
+presenters). Every figure is made by a script in `scripts/`, and
 its caption links to that script.
 
 ## Build
