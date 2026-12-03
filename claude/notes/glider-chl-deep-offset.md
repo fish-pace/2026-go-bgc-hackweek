@@ -21,8 +21,9 @@ fish-pace-datasets (issue #19) and the hackweek model runs (issue #27). Section
   - Spray ERDDAP metadata and one full-resolution Spray mission file;
   - our own repos.
 - **[read, PDFs in `references/`]** supplied by the user: Mitchell et al.
-  2024, Cetinić et al. 2009, Zaba et al. 2021, Mayot et al. 2017 and the
-  Seapoint user manual. The Davis et al. 2008 methods section was supplied
+  2024, Cetinić et al. 2009, Zaba et al. 2021, Mayot et al. 2017, Carvalho
+  et al. 2020, Earp et al. 2011 and the Seapoint user manual. The Davis et
+  al. 2008 methods section was supplied
   as screenshots.
 - **[snippet]** from search-result text only. Wiley (Rollo 2020) blocks
   automated downloads, and calcofi.org, agu.confex.com and ResearchGate were
@@ -307,6 +308,24 @@ System", L&O 53(5, part 2):2151, doi:10.4319/lo.2008.53.5_part_2.2151.
      explain why only Sprays have it.
   3. A gain calibration exists and is stable to ~9% per mission. The offset
      is the uncalibrated part, which is what we observe.
+  4. **Acetone standards are not recommended for in-situ fluorometers.**
+     Earp et al. 2011 [read]: Chl-a in 90% acetone is the benchtop standard,
+     "However, this approach is not used for in situ fluorometers because
+     absorbance by in vivo Chl-a is shifted 8-10 nm to the longer
+     wavelengths compared to solvent extracted Chl-a." The DCFE gain is
+     therefore not an in-vivo Chl gain. Davis et al. say as much ("very
+     approximately"). Earp et al. recommend instead:
+     - fluorescein for linear scale-factor calibrations (2.5% repeatability);
+     - a solid standard (Plexiglas Satinice plum) for pre- and
+       post-deployment drift checks (≤ 1% over 18 days);
+     - a zero in two parts: "a dark signal (with the sensors covered in
+       black electrical tape and submerged in MilliQ), followed by … a 2 L
+       ultrapure water blank".
+
+     They also note scale factors "may change when … the original
+     calibrations were conducted prior to the particular instrument being
+     incorporated into a measurement platform", which agrees with Cetinić
+     2009.
 
 **How others use Spray fluorescence: Zaba et al. 2021** [read; Spray and
 Seapoint, CalCOFI line 80, 2017]. The authors kept fluorescence in raw
@@ -367,6 +386,33 @@ dark. The open problem is the surface (Section 7).
 - **Our data:** Slocum deep readings are small (median 0.033; ~0.05 in Pacific
   NW/OOI water) [ours]. They behave like Argo ECO darks, so the Argo chain
   applies directly.
+- **Deep "blank" vs measured blank, Carvalho et al. 2020** [read; FIRe
+  variable-fluorescence sensor on a Slocum, coastal Antarctica, profiles to
+  ~100 m]:
+  - Blank sources: DOM and phytoplankton degradation products, "electronic
+    artifacts (Laney et al. 2001) and the effect of scatter by water itself
+    (Laney et al. 2001)". The last two "can be eliminated by improving the
+    electronic and optical design".
+  - "blanks should be routinely collected and subtracted … in DOM-rich, low
+    chlorophyll waters the blank correction may become critical" (citing
+    Bibby et al. 2008; Cullen & Davis 2003 on the importance of blanks in
+    clear water).
+  - Their measured DI-water blank was 39 ± 3.4 a.u., < 3% of the lowest
+    sample signal. Filtered-seawater blanks were < 5% of Fm at typical
+    upper-ocean Chl.
+  - **Deep values overestimated the blank:** "Deep blanks, i.e., average
+    signal in deep waters where we expect to find no phytoplankton, have
+    been previously used when there is no chance to collect discrete in situ
+    blanks … we found that the average 'blank' signal at depth was higher
+    (~450 a.u.) than the discrete blanks ran in the lab (~330 a.u.), likely
+    due to the shallow profiling (100 m)."
+  - "In situ discrete water samples should be collected and analyzed in the
+    lab bench before and after deployment" to get region-specific blanks.
+  - Relevance: a second published case, after Argo's move away from deep
+    values, where the deep reading exceeds the true blank. Their cause
+    (residual Chl at 100 m) differs from the Spray case. Their list of
+    possible sources (DOM, electronics, water scatter) is the same set we
+    are weighing.
 
 ## 5. BGC-Argo in detail (manual v3.1, D4.2, D4.10) [read]
 
@@ -567,6 +613,12 @@ Read in full (primary):
   (`references/JGR Oceans - 2021 - Zaba - ….pdf`)
 - Mayot et al. 2017, JGR Oceans 122:9999–10019, doi:10.1002/2016JC012052
   (`references/JGR Oceans - 2017 - Mayot - ….pdf`)
+- Carvalho et al. 2020, "FIRe glider: Mapping in situ chlorophyll variable
+  fluorescence with autonomous underwater gliders", L&O Methods 18:531–545,
+  doi:10.1002/lom3.10380 (`references/Limnology   Ocean Methods - 2020 - Carvalho - ….pdf`)
+- Earp et al. 2011, "Review of fluorescent standards for calibration of in
+  situ fluorometers: Recommendations applied in coastal and ocean observing
+  programs", Optics Express 19(27):26768 (`references/oe-19-27-26768.pdf`)
 - Seapoint Chlorophyll Fluorometer user manual (Seapoint Sensors, 4/97),
   `references/scf_um_user_manual.pdf` (also <http://www.seapoint.com/pdf/scf_um.pdf>)
 - Davis et al. 2008, L&O 53(5, part 2):2151, methods section (supplied by the
