@@ -106,3 +106,57 @@ extracted bottle Chl *a* (0.02–1.07 µg/L, ~500 samples), cruise January
   DCFE), extracted Chl, one winter cruise. The decisive data would be
   CalCOFI bottles matched to CUGN glider night profiles on lines 66.7/80/90
   (Mayot 2017 rules).
+
+## CUGN's own Spray calibration (Castelão & Rudnick slides)
+
+`references/number11-Guilherme-Castelao-Castelao_Guilherme.pdf`, "A
+Climatology of Fluorescence off the California Coast", G. Castelão and
+D. Rudnick (SIO), conference slides, undated [read, figures inspected].
+The CUGN group's method for >100,000 Spray profiles in ~150 missions, **one
+calibration per mission**:
+- Sensor: Seapoint, in line with the pumped CTD; manual QC.
+- **Offset (zero reference):** deep levels show "spurious" non-zero values; a
+  single constant offset helps but leaves a time dependence, which is an
+  **exponential decay over the mission** (insets: e.g. 0.55 → 0.45 over ~100
+  dives, others 0.06 → 0.045). Two steps: remove the exponential decay where
+  needed, then the offset = a **robust minimum over the full mission**.
+  Our `argo_7d` (running median of profile minima) follows the same drift;
+  `argo5` (first five profiles) is wrong for exactly this reason (§12d: low
+  for Sprays).
+- **Gain:** robust weighted linear regression of MODIS-Aqua daily 4 km Chl
+  on Spray, **Spray night profiles only**, matchups within 10 km and 1 day,
+  "following Boss et al. 2008 and Lavigne et al. 2012". Example missions:
+  satellite = **0.91** × Spray (18105801) and **0.85** × Spray (17A03001).
+- Conclusion on the slides: Spray fluorescence is consistent with satellite
+  after this calibration; products to appear at spraydata.ucsd.edu (not
+  checked whether the calibrated fluorescence is published there).
+
+**What this means for us.** Their gain applies to raw (offset-removed) Spray
+fluorescence, with no Sauzède ratio. Our Spray rows are divided by the
+Sauzède ratio (median 1.47, 10–90% 1.04–2.10 in release 2026_11_26), and
+test 2 found Spray = 0.59 × Argo after it. So raw dark-corrected Spray ≈
+0.59 × 1.47 ≈ **0.87 × Argo-model Chl**, and by CUGN ≈ 1.1–1.2 × MODIS:
+both references put raw dark-corrected Spray within ~±20% of the right
+scale. **The low Spray gain comes from applying the ECO-derived Sauzède
+ratio to a Seapoint sensor**, as PR #30 §9.2 suspected ("don't apply the
+Sauzède ratio to Spray data"). Caveats: two example missions, MODIS vs Argo
+model are different yardsticks, and ratio values vary by region.
+Test to run: Spray dark-corrected without the Sauzède ratio (glider gain
+table with gain = 1 / chla_ratio on Spray rows), compared with test 1.
+
+## Satellite calibration of fluorescence profiles
+
+- Lavigne et al. 2012, Biogeosciences 9:2111, doi:10.5194/bg-9-2111-2012
+  [abstract + method summary]: set Chl to zero at depth, then multiply the
+  profile by a factor that makes its integrated Chl over the first optical
+  depth match the concurrent ocean-colour value; tested at BATS, HOT,
+  DYFAMED against bottles (error ~31%); similar accuracy to Boss 2008. The
+  basis of Mayot 2017's satellite calibration of gliders and of CUGN's.
+- Boss et al. 2008, L&O 53:2112 [calibration section read]: ECO float; dark
+  from a pressure-tank test (25 counts); the Chl slope differed by ~2–5×
+  between manufacturer, University of Maine lab, vicarious mooring
+  calibration (4.2 × 10⁻³) and MODIS (2 × 10⁻³ mg m⁻³ count⁻¹); they used
+  the MODIS slope. Factory gain can be off by ×2 or more even for ECO.
+- Relation to our tests: test 2 is this family of methods with an
+  Argo-trained Rrs model in place of the satellite Chl product (we avoid
+  satellite Chl as the reference because PACE Rrs are the model inputs).
