@@ -34,6 +34,23 @@ days apart and moves). For OOI almost all of the random split's skill is
 leakage: up to eight 3 h windows per instrument-day share one daily PACE pixel,
 so near-copies land on both sides. Pooling Argo and OOI hides it in one number.
 
+**Gliders (added 2026-12-03, Eli's question; `glider_leakage.py`, 1 repeat).**
+Glider-only models, release 2026_11_26, final glider processing (dark, DL
+half, Spray without the Sauzède ratio, Spray/ECO type input), R² of log10:
+
+| Split | 0–10 m | 20–30 m | 50–60 m | 100–110 m |
+|---|---:|---:|---:|---:|
+| Random rows (80/20) | 0.84 | 0.73 | 0.46 | 0.53 |
+| Space-time (1° × 30 d) | 0.77 | 0.60 | 0.24 | 0.32 |
+| Instrument (deployment) | 0.76 | 0.59 | 0.23 | 0.32 |
+| New region (10° box) | 0.70 | 0.52 | 0.09 | 0.14 |
+
+Gliders leak, between Argo (none) and OOI (most of the skill): the random
+split inflates R² by 0.07 at the surface and ~0.2 below 50 m (several windows
+a day along a slow track share a PACE pixel). The space-time split removes it:
+it matches holding out whole deployments. A new region costs a further
+0.07–0.18.
+
 ## 2. One window per day (runs/ooi-windows, run_windows.py, 3 repeats)
 
 Keeping one fixed 3 h window per OOI instrument-day (night 00–03 or midday
