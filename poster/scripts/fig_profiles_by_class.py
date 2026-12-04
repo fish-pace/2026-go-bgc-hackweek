@@ -44,9 +44,9 @@ SHARED = Path.home() / "shared-public" / "chla-z"
 # Eli, 2026-11-24: the model as a map would use it. Trained with the platform input,
 # every row predicted as Argo, OOI rows then shifted by a per-bin OOI offset
 # (run_platform.py, design "argo_bias").
-RUN = SHARED / "split-design" / "runs" / "platform-glider"  # v1: runs/platform
+RUN = SHARED / "split-design" / "runs" / "platform-glider-2026_11_26-final"  # v2 first print: runs/platform-glider; v1: runs/platform
 DESIGN = "argo_bias"
-DEPTH = SHARED / "bathymetry" / "water_depth_2026_11_24.parquet"  # v1: _2026_11_23 (no gliders)
+DEPTH = SHARED / "bathymetry" / "water_depth_2026_11_26.parquet"  # v2 first print: _2026_11_24; v1: _2026_11_23
 OUT = Path(__file__).resolve().parents[1] / "figures" / "fig_profiles_by_class.png"
 CLASSES = [("open ocean", "Open ocean > 1000 m"), ("slope", "Slope 200–1000 m"), ("shelf", "Shelf < 200 m")]
 COLORS = {"argo": "#2a78d6", "ooi": "#eb6834", "glider": "#1baf7a"}

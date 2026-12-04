@@ -34,6 +34,23 @@ days apart and moves). For OOI almost all of the random split's skill is
 leakage: up to eight 3 h windows per instrument-day share one daily PACE pixel,
 so near-copies land on both sides. Pooling Argo and OOI hides it in one number.
 
+**Gliders (added 2026-12-03, Eli's question; `glider_leakage.py`, 1 repeat).**
+Glider-only models, release 2026_11_26, final glider processing (dark, DL
+half, Spray without the Sauzède ratio, Spray/ECO type input), R² of log10:
+
+| Split | 0–10 m | 20–30 m | 50–60 m | 100–110 m |
+|---|---:|---:|---:|---:|
+| Random rows (80/20) | 0.84 | 0.73 | 0.46 | 0.53 |
+| Space-time (1° × 30 d) | 0.77 | 0.60 | 0.24 | 0.32 |
+| Instrument (deployment) | 0.76 | 0.59 | 0.23 | 0.32 |
+| New region (10° box) | 0.70 | 0.52 | 0.09 | 0.14 |
+
+Gliders leak, between Argo (none) and OOI (most of the skill): the random
+split inflates R² by 0.07 at the surface and ~0.2 below 50 m (several windows
+a day along a slow track share a PACE pixel). The space-time split removes it:
+it matches holding out whole deployments. A new region costs a further
+0.07–0.18.
+
 ## 2. One window per day (runs/ooi-windows, run_windows.py, 3 repeats)
 
 Keeping one fixed 3 h window per OOI instrument-day (night 00–03 or midday
@@ -277,6 +294,448 @@ flagged. Glider Chl *a* is Sauzède only, dark offset not subtracted
   of per-profile RMSE in each class; slope and shelf median RMSE (log10) 0.26
   and 0.27. A random shelf draw without that rule landed on bloom profiles
   (76th–95th percentile), which look much worse than typical.
+
+## 12. Glider release 2026_11_26: 280 deployments (#27, 2026-11-26)
+
+Full numbers and figures: #27; code `compare_glider_release.py`, run
+`runs/platform-glider-2026_11_26` (set `CHLAZ_DATA_RELEASE=2026_11_26`; the
+default stays `2026_11_24`, the printed poster). 21,609 glider windows, 258
+deployments, after dropping `deep_offset_flag` rows (12,555) and 7 flagged
+deployment-months (not yet reviewed by eye).
+
+- **Pooled class metrics move because gliders are now 42–61% of rows**, not
+  because the model changed: r² on Argo + OOI rows alone is unchanged
+  (0.69 / 0.70 / 0.30). Gliders score r² ≈ 0.52 pointwise in every class.
+  Pooled r² open 0.64, slope 0.61, shelf 0.46; integrated R² 0.32 / 0.54 / 0.29.
+- **Shelf is now skill-limited, not data-limited**: 188 glider deployments,
+  1,293 whole profiles, glider integrated R² 0.02 → 0.26; predictions still
+  compressed (~30–60 mg m⁻² vs 10–500 observed).
+- **Glider surface offset** −0.056 → −0.006 log10: with many deployments,
+  glider and Argo calibration agree at the surface.
+- **Open-question cluster**: open-ocean glider profiles observed at 3–10
+  mg m⁻² integrated, predicted ~40 (glider open-ocean integrated R² 0.33 →
+  0.14). Check against the release's `scan_check` notes before the paper.
+
+### 12a. Glider dark offset and deep bins (2026-11-26; #27 comments 1–5)
+
+- **The open-ocean drop is the glider bins at 100–200 m** (r² 0.02–0.06;
+  Argo 0.33–0.46 there). Gliders read ~4× Argo at 150–200 m. Re-scoring
+  with glider bins above 100 m only recovers Argo-level skill. The release's
+  `scan_check` notes do not explain it.
+- **Argo's method** (QC manual v3.1, July 2026, doi:10.13155/35385):
+  - `CHLA_ADJUSTED = (FLUO − DARK') × SCALE`, then NPQ (Xing 2012), then
+    ÷ PHYSIO_RATIO (the Sauzède 2025 LUT, replacing factor 2).
+  - DARK' = median of the profile minima (running median, > 5 dbar) of the
+    first 5 profiles deeper than 950 dbar. It is subtracted at all depths.
+  - The release uses Argo QC {1, 2, 5, 8}. Gliders and OOI get Sauzède only.
+  - The Argo method on gliders gives the same answer as the release's
+    below-300 m dark (night PACE/glider 1.72 vs 1.72).
+- **Additive, not a gain bias** (California Current, night):
+  - Dark-subtracted PACE/glider grows from 1.6 to 24 as PACE chlor_a falls
+    from 0.4–0.8 to < 0.1. Uncorrected it is flat at ~1.
+  - Argo in the same box: 0.90 (n 149).
+  - In clear water the surface reads about the same as below 300 m
+    (0.164 vs 0.159), while there is a clear DCM at ~80 m.
+- **Not temperature:** within-profile deep fluorescence rises only ~+0.006
+  from 300 to ~950 m in the California Current, ~1/6 of what a
+  temperature-dependent dark would need (`glider_dark_depth.py`, 73
+  deployments). Temperature was not added to the release.
+- **Mostly Spray gliders:**
+  - Of 142 deployments with a value (138 never reach 300 m; offset unknown),
+    53 have a median > 0.1.
+  - Spray: 47 of 65 above 0.1 (median 0.159). Slocum: 5 of 66 (0.033).
+    Seaglider: 1 of 10.
+  - Slocums in the same Pacific water read ~0.05, so this looks like the
+    sensor or setup, not deep organic matter (an idea from comment 4,
+    withdrawn in comment 5).
+  - Fluorometer model not checked. Region and platform are confounded.
+- **Deployment rules don't fix it:** refits dropping offset > 0.1 or all
+  Sprays gain only 0.01–0.03 pooled. Glider 100–200 m bins stay at r² ~0.05
+  either way, because even small offsets (0.03–0.05) exceed real Chl *a* at
+  depth (~0.02). The lever is a **depth rule** for glider bins.
+- **OOI deep bins are also unpredictable** (r² ~0.00 at 100–200 m; OOI is
+  not dark-corrected). Not yet looked at.
+
+### 12b. Glider bins < 100 m: value of glider data, shelf skill (#27 comment 6)
+
+Run `runs/glider-value-2026_11_26` (`run_glider_value.py`, 3 repeats): glider
+bins ≥ 100 m removed on all classes, plus an Argo + OOI-only model on the same
+folds and held-out rows. Analysis: `analyze_glider_value.py`.
+
+- **Pooled r²:** open 0.69, slope 0.70, shelf 0.43 (Argo + OOI rows only:
+  0.69 / 0.70 / 0.29). Deep glider bins did no harm in training: dropping
+  them only from scoring gives the same numbers.
+- **Glider data helps where the gliders are** (held-out glider rows, bins
+  < 100 m, with vs without gliders):
+  - shelf RMSE 0.363 → 0.327, r² 0.43 → 0.51;
+  - slope RMSE 0.353 → 0.321, r² 0.49 → 0.54;
+  - open ocean, small gain.
+  - Not just the platform offset (bias-removed RMSE without gliders: shelf
+    0.361, slope 0.345).
+  - Little effect on OOI shelf rows (0.24 → 0.26); none on Argo.
+  - Caveat: the 1° × 30 d split keeps the same region at other times in
+    training. This is "regional coverage" value, not transfer to unsampled
+    shelves.
+- **The shelf is not harder at equal surface Chl *a*:** per-profile RMSE
+  (log10, bins < 100 m) by PACE chlor_a is 0.30–0.34 on the shelf, slope and
+  open ocean below 2 mg m⁻³. The model beats a mixed column at the true
+  surface value in every class.
+  - Above 2 mg m⁻³ error rises everywhere (shelf and slope 0.43, open
+    0.36); the shelf has more such water (738 profiles vs 106).
+  - Clear shelf water is barely sampled (6 profiles < 0.1, 256 at 0.1–0.2).
+- **The low pooled shelf r² is mostly the OOI shelf rows** (31k rows,
+  r² 0.26; 50–100 m r² 0.02; inshore fixed instruments and profilers,
+  suspect Pioneer data). Next candidate to look at.
+
+### 12c. Platform skill by depth band (candidate key result; 2026-12-02)
+
+Held-out skill per water-depth class × depth band × platform, from
+`runs/platform-glider-2026_11_26` (`argo_bias`, 5 repeats, gliders and OOI
+uncorrected for dark). Script `skill_by_depth_platform.py <run>`, which writes
+`runs/<run>/skill_by_depth_platform.csv`. r² of log10 Chl *a*; median observed
+Chl *a* (mg m⁻³) in brackets.
+
+| Class | Depth band | Argo | Glider | OOI |
+|---|---|---|---|---|
+| Open ocean | 0–50 m | 0.75 | 0.54 | 0.46 |
+| Open ocean | 50–100 m | 0.44 | 0.20 | 0.41 |
+| Open ocean | 150–200 m | 0.34 (0.016) | 0.02 (0.064) | 0.00 |
+| Slope | 0–50 m | 0.68 | 0.57 | 0.40 |
+| Slope | 50–100 m | 0.33 | 0.18 | 0.29 |
+| Slope | 100–200 m | 0.15–0.31 (0.01–0.04) | 0.04 (0.08–0.09) | 0.00–0.03 |
+| Shelf | 0–50 m | 0.42 | 0.49 | 0.34 |
+| Shelf | 50–100 m | 0.12 | 0.12 | 0.03 |
+| Shelf | 100–200 m | 0.02–0.16 (small n) | 0.02–0.05 | none |
+
+- Glider skill falls off gradually with depth (half of Argo's at 50–100 m),
+  not at 100 m; below 150 m gliders read 4–6× Argo, mostly offset.
+- Data at stake below 100 m (valid bins): slope Argo ~1,700, glider ~45,000,
+  OOI ~36,000; shelf Argo ~160, glider ~4,800, OOI 0. Shelf 0–100 m: glider
+  ~47,000, OOI ~31,000, Argo ~1,500.
+- Eli: a good focus for a poster redo, "how do the platforms compare in
+  helping estimate CHLA-Z?" (see notes/poster.md). Rerun on the dark-corrected
+  refit (12d) before using it.
+
+### 12d. Glider dark offset: estimate and correction (2026-12-02)
+
+Eli asked to correct the offset instead of cutting glider bins below 100 m,
+close to Argo's method, using the whole glider track. Scripts:
+`glider_dark_profiles.py` (one row per DAC profile, i.e. per dive or climb,
+from every QC-passing raw sample: 0–200 m `raw/` and below 300 m
+`raw_deep/` of fish-pace-datasets, read only; 200–300 m was never fetched)
+and `glider_dark_methods.py`. Outputs in
+`~/shared-public/chla-z/split-design/glider_dark/`. All darks in
+fluorometer units, applied as `(CHLA_FLUOR − dark) / chla_ratio` (Argo order:
+dark before the Sauzède step).
+
+**Estimates.** Profile minimum = minimum of a 5-sample running median
+(sorted by depth), deeper than 5 m (Argo's DARK' ingredient).
+- `argo5`: Argo literally, median minimum of the first 5 profiles ≥ 950 m.
+- `argo_all`: median minimum over every profile ≥ 300 m (whole track).
+- `argo_7d`: the whole-track minima as a centred 7-day running median
+  (min 3 profiles), assigned to a window from the nearest deep profile
+  within 3 days. Follows drift.
+- `min200_all`: median minimum within 0–200 m, every profile (the only
+  option for a glider that never reaches 300 m).
+- `envelope`: 5th percentile of the whole-track minima.
+- `release`: the release's `dark_offset` (3-day running median of samples
+  below 300 m).
+
+**Values** (deployments reaching 300 m, median):
+
+| | n | argo5 | argo_all | envelope | release |
+|---|---|---|---|---|---|
+| Spray | 65 | 0.084 | 0.150 | 0.120 | 0.159 |
+| Slocum | 67 | 0.025 | 0.025 | 0.017 | 0.036 |
+| Seaglider | 10 | 0.024 | 0.031 | 0.020 | 0.048 |
+
+- `argo5` exists for 72 deployments only, and is low for Sprays because the
+  offset drifts after the first dives. `argo_all`/`argo_7d`: 143 deployments.
+- `min200_all` − `argo_all` on deep gliders: median +0.006 (IQR 0–0.014), so
+  the 0–200 m minimum is close where it can be checked; not checkable on the
+  shelf.
+- Minimum (not median) matters: the release's median below 300 m
+  over-subtracts (30% of corrected bins < 0; median 150–200 m slightly
+  negative). `argo_7d`: 5% < 0, 0.6% < −0.02; `argo_all` 10%, `argo5` 11%.
+
+**Deep check** (median Chl *a* 150–200 m on deep-diving rows, mg m⁻³;
+uncorrected → `argo_7d`/`argo_all` vs Argo in the same region):
+California Current 0.111 → 0.002 (Argo 0.016); Mid-Atlantic Bight 0.022 →
+0.012 (0.015); Antarctic Peninsula 0.037 → 0.006 (0.009). The correction
+brings gliders to Argo's deep level.
+
+**Surface check exposes a gain** (night, median PACE chlor_a / in situ 0–10
+m, deep-diving rows; Argo in the glider regions):
+
+| PACE chlor_a | Glider uncorrected | Glider `argo_7d` | Argo |
+|---|---|---|---|
+| < 0.1 | 0.92 | 2.70 | 1.45 |
+| 0.1–0.2 | 1.22 | 3.77 | 0.85 |
+| 0.2–0.5 | 1.03 | 1.77 | 0.76 |
+
+Per deployment, night `CHLA_FLUOR_0_10` = a + b × (PACE chlor_a ×
+chla_ratio), Theil–Sen, PACE < 1.5, ≥ 20 rows (`surface_intercepts.csv`):
+
+| | n | a (surface) | dark `argo_all` | b |
+|---|---|---|---|---|
+| dark > 0.1 (mostly Sprays) | 41 | 0.135 | 0.183 | 0.66 |
+| dark ≤ 0.1 | 51 | 0.049 | 0.029 | 0.65 |
+| Argo floats pooled, same fit | 3,801 rows | −0.05 | — | 1.08 |
+
+- So observed ≈ offset + gain × real per deployment: the offset is present
+  at the surface (about the deep value), and the gain is ~0.65 of Argo's
+  relative to PACE. Uncorrected gliders looked right at the surface because
+  the two cancel in clear water. This explains the release's finding that
+  subtracting the dark moved gliders away from PACE (night 1.19 → 1.99).
+- PACE is not truth (its algorithms are fit to in situ data); here it is
+  only a common yardstick for gliders vs Argo. Their waters differ (coastal
+  vs open), so b is rough; regression dilution from PACE noise also lowers
+  slopes, but Argo fit the same way gives ~1.
+- Shelf (shallow) gliders: uncorrected ratio already 1.3–1.9; `min200_all`
+  makes it 2.6–3.9. Not interpretable with PACE in coastal water.
+
+**Decision (Eli, 2026-12-02).**
+- Subtract `argo_7d` from glider bins; leave the gain alone. Train on log10
+  Chl *a* as before: in log space a constant gain is a constant shift, which
+  the per-platform depth offset (`argo_bias`) absorbs; an additive offset
+  cannot be absorbed and is what made deep glider bins unpredictable.
+  Deployment-to-deployment gain spread stays as noise.
+- Shelf: do not subtract (no deep dark; `min200_all` unverified there).
+- Do not use PACE to set a gain: it would put PACE into the training target
+  while PACE Rrs are the inputs.
+- Training on linear Chl *a* was considered and rejected: squared error in
+  linear space is dominated by high values, so the deep offset would stop
+  mattering only because low values stop counting; neither scale handles a
+  deployment-varying offset and gain at once. log(Chl + c) is a possible
+  sensitivity test.
+- Possible later check, not done: put gliders on the Argo scale without PACE
+  by training on Argo only and fitting observed = a + b × predicted per
+  deployment over whole profiles (a should match `argo_7d`).
+
+**Methods wording (draft).** "Glider fluorescence was dark-corrected
+following the Argo procedure (Argo Chl a QC manual v3.1, doi:10.13155/35385): for each
+profile, the minimum of a running median below 5 m; the dark value is the
+centred 7-day running median of these minima over the whole deployment
+(profiles reaching ≥ 300 m), subtracted before the Sauzède correction.
+Gliders that never reach 300 m (shelf deployments) were not dark-corrected."
+
+### 12e. Refits with the dark subtracted; detection-limit rule (2026-12-02/03)
+
+All runs: `run_platform.py --platforms argo ooi glider`, release 2026_11_26,
+design `argo_bias`, space-time folds (1° × 30 d), seeds 1000+rep, runs in
+`~/shared-public/chla-z/split-design/runs/`, tables from
+`skill_by_depth_platform.py <run>` (r² of log10 Chl *a* by water-depth
+class × 50 m band × platform).
+
+**Dark only** (`--glider-dark`, `platform-glider-2026_11_26-dark`, 5
+repeats). `argo_7d` subtracted on 49,418 of 80,962 glider rows (shelf
+gliders untouched). Glider deep bins stayed unpredictable (open 150–200 m r²
+0.02 → 0.00) and Argo's deep skill fell (slope 150–200 m 0.15 → 0.04; open
+0.34 → 0.29). Cause: after subtraction many glider deep bins are near or
+below zero, and log10 of a tiny residual is noise (or undefined), which
+pulls the shared per-bin model.
+
+**Detection limit.** Per deployment σ = 1.4826 × MAD of deep (> 300 m)
+samples around each profile's median, floored by the quantization step
+(`deployment_noise.csv`, 141 deployments, median σ 0.0073 fluorometer units);
+DL = 3σ (the usual 3σ blank rule). A dark-corrected bin < DL is either
+dropped (`--glider-below-dl drop`) or set to DL/2 (`half`, the common
+substitution for left-censored data). 326,308 of 908,354 glider bins are
+below DL. 2 repeats each:
+
+| r² glider | uncorrected (5 rep) | dark only (5 rep) | DL drop | DL half |
+|---|---|---|---|---|
+| open 0–50 | 0.54 | 0.51 | 0.57 | 0.62 |
+| open 50–100 | 0.20 | 0.23 | 0.25 | 0.30 |
+| open 100–150 | 0.06 | 0.04 | 0.06 | 0.15 |
+| slope 50–100 | 0.18 | 0.11 | 0.18 | 0.26 |
+| slope 150–200 | 0.04 | 0.00 | 0.09 | 0.16 |
+| shelf 50–100 | 0.12 | 0.08 | 0.11 | 0.14 |
+| Argo open 150–200 | 0.34 | 0.29 | 0.33 | 0.33 |
+| Argo slope 150–200 | 0.15 | 0.04 | 0.11 | 0.10 |
+
+- Both DL rules undo the damage to Argo's deep bins.
+- **On identical rows "half" = "drop"** (half scored only on the rows drop
+  keeps: open 0–50 0.57 vs 0.57, slope 150–200 0.12 vs 0.09). Half's higher
+  r² comes from the extra below-DL rows: the model partly predicts *that* a
+  bin is near zero from Rrs. That is real information (where Chl is
+  negligible), not a better calibration; report it that way.
+- Chosen as the base for the tests below: dark + DL half (keeps rows; same
+  Argo skill).
+
+Relation to references: the DL rule is the "signal-to-dark mask" suggested
+in PR #30 §9.4 and supported by D4.10 (dark error dominates at low Chl);
+Xing et al. 2017 (doi:10.1002/lom3.10144) set values below the profile
+minimum to 0, which is the same idea with DL = 0. Argo itself flags rather
+than masks.
+
+### 12f. PR #30 review and the four correction tests (2026-12-03)
+
+PR #30 (`claude/notes/glider-chl-deep-offset.md` on main) concluded that the
+Spray floor is an unremoved electronic zero (Seapoint, acetone-calibrated in
+DCFE, no in-water zero; Davis et al. 2008), that subtracting it is right in
+principle, and that the over-correction at the surface most likely means
+the gain (nominal Seapoint gain × ECO-derived Sauzède ratio) is wrong
+(its explanation A), so offset and gain should be fitted together against a
+reference. Evaluation: agree, and our §12d intercept fit against PACE
+already showed offset ≈ dark and gain ≈ 0.65. Missing from the PR: in log
+space a per-sensor gain is a shift, so the model can absorb it if it knows
+the sensor; that motivates tests 1 and 3.
+
+Tests, all on the base dark + DL half, 2 repeats, chain
+`glider_dark/tests_chain.sh` (sequential, one fit at a time):
+
+| # | Test | What changes | Reference it follows |
+|---|---|---|---|
+| 1 | Spray own offset (`--spray-split`) | Spray rows get their own type code and their own per-bin offset (`bias_group` glider_spray) | PR #30 §9.1 "per sensor type"; Cetinić et al. 2009 (mounting/sensor changes gain up to 3×); Seapoint vs ECO (Davis 2008) |
+| 2 | Argo-model calibration (`glider_argo_calib.py`, `--glider-dark-table`) | dark and gain per deployment, fitted against an Argo-only model | Mayot et al. 2017 (free-intercept fit, glider vs HPLC/satellite, night profiles); D4.10 (satellite as DMQC reference); PR #30 §9.1 with Argo in place of bottles |
+| 4 | Night gliders only (`--night-gliders`) | daytime glider bins set missing in training and scoring | Mayot 2017 (night 22–02 h only, to avoid NPQ); Argo corrects NPQ, gliders do not |
+| 3 | Deployment offset (`--deploy-offset`, design `argo_bias_dep`) | per-deployment mean as-Argo residual (≥ 10 rows) removed from glider training targets, model refit; test rows get their deployment's offset | Mitchell et al. 2024 (mission-specific vs profile-specific calibration); Cetinić 2009 (unit-to-unit gain); in log space a per-deployment gain = per-deployment shift |
+
+Caveat on test 3: a test row's offset comes from the same deployment's
+training rows in other space-time blocks. That is a calibration a user of a
+glider dataset could make, but it is deployment-level information the other
+designs do not get; it measures the ceiling from per-unit calibration, not
+skill at an unseen platform.
+
+### 12g. Test 2 calibration: free intercept vs the deep dark (2026-12-03)
+
+`glider_argo_calib.py`: Argo-only BRT per bin (Rrs + solar hour, 9,542 Argo
+rows), predicted on 21,480 glider rows; per deep-diving deployment, night
+windows only (≥ 30), all bins, Huber fit of `CHLA_FLUOR = a + b ×
+(Argo-model Chl × chla_ratio)`. 76 deployments fitted, 74 with b in
+[0.2, 5] (`glider_dark/argo_calib_deployments.csv`):
+
+| | n | a | `argo_all` dark | a − dark | b |
+|---|---|---|---|---|---|
+| Spray | 36 | 0.130 | 0.128 | −0.001 | 0.59 |
+| Slocum | 32 | 0.017 | 0.027 | −0.003 | 1.03 |
+| Seaglider | 6 | 0.022 | 0.025 | −0.007 | 1.16 |
+
+IQR of a − dark: −0.014 to 0.012; IQR of b 0.58–1.14.
+
+- **The free intercept equals the whole-track dark** for every sensor type.
+  This is Mayot et al. 2017's result (free intercept ≈ 0 after removing the
+  deep value), with an Argo model in place of HPLC: the deep floor is the
+  in-water zero, supporting PR #30 explanation A over B/D.
+- **Gain: Sprays read ~0.6 of Argo**, ECO gliders ~1. Consistent with §12d
+  (b ≈ 0.65 vs PACE) and with the Seapoint DCFE scale (Davis 2008) plus the
+  ECO-derived Sauzède ratio not fitting Seapoint sensors. A Spray needs
+  ×1.7 to be on the Argo scale.
+- Caveat: a is anchored mostly by deep bins, where the Argo model predicts
+  ~0.01–0.02, so a ≈ the 0–200 m floor partly by construction; the gain is
+  the informative number. The reference is a model, weakest in coastal water.
+- Calibration table `glider_calib_argo_model.parquet`: dark = `argo_7d` +
+  (a − deployment median `argo_7d`) and gain = b on 39,086 windows; other
+  deployments keep `argo_7d` (21,948 + 939 `argo_all`); 31,544 shelf windows
+  uncorrected.
+
+### 12h. Correction tests 1–4: results (2026-12-03)
+
+Chain `glider_tests_chain.sh` (08:09–09:35 UTC, 15 GB / 4-core hub, one fit
+at a time, ~8.5 min per repeat without `no_type`). All on dark + DL half, 2
+repeats, same folds. Summary: `glider_dark/glider_tests_summary.{csv,txt}`
+(`compare_glider_tests.py`). **Glider r² is reported within sensor type
+(Spray vs ECO = Slocum + Seaglider)**, because pooled glider r² rises
+whenever a test removes the Spray/ECO level difference while within-type
+skill is unchanged. Argo + OOI r² is unchanged (±0.01) in every test.
+
+Within-type r² (bias = mean(ŷ − y), log10), open ocean:
+
+| | base | 1 Spray offset | 2 Argo-model calib | 4 night (night rows) | 3 deployment offset |
+|---|---|---|---|---|---|
+| Spray 0–50 | 0.67 (+0.29) | 0.67 (+0.04) | 0.68 (+0.11) | 0.62 vs 0.62 | 0.79 (+0.03) |
+| Spray 50–100 | 0.39 (+0.23) | 0.39 (−0.02) | 0.40 (+0.06) | 0.39 vs 0.39 | 0.57 (−0.01) |
+| Spray 150–200 | 0.06 (+0.32) | 0.06 (+0.03) | 0.04 (+0.14) | 0.06 vs 0.06 | 0.33 (+0.05) |
+| ECO 0–50 | 0.51 (−0.17) | 0.51 (−0.04) | 0.54 (−0.04) | 0.46 vs 0.46 | 0.65 (−0.01) |
+| ECO 50–100 | 0.37 (−0.20) | 0.36 (−0.01) | 0.38 (−0.04) | 0.37 vs 0.36 | 0.50 (−0.04) |
+| ECO 150–200 | 0.03 (−0.22) | 0.03 (+0.06) | 0.01 (−0.02) | 0.03 vs 0.03 | 0.38 (−0.01) |
+| pooled glider (open / slope / shelf) | 0.68 / 0.64 / 0.56 | 0.78 / 0.75 / 0.59 | 0.74 / 0.70 / 0.56 | 0.68 / 0.64 / 0.53 | 0.84 / 0.82 / 0.67 |
+
+Slope and shelf follow the same pattern (summary csv).
+
+**1. Spray own offset** (Cetinić 2009; PR #30 §9.1 per sensor type). Removes
+the systematic Spray/ECO bias: with one shared glider offset, Sprays were
+over-predicted by +0.2–0.35 log10 and ECO gliders under-predicted by
+−0.15–0.35 (the shared offset sits between them). +0.3 log10 ≈ ×2, close to
+the Spray gain 0.6 (×1.7) from test 2, two independent routes to the same
+calibration gap. Within-type r² unchanged: it fixes level, not shape. Cheap,
+no reference data; **recommended as the default** whenever gliders of both
+sensor types are pooled. It also means earlier pooled glider r² (§12c table)
+mixed two differently calibrated sensors.
+
+**2. Argo-model calibration** (Mayot 2017 free intercept; D4.10). Per
+deployment dark + gain from §12g. Removes most of the Spray/ECO bias
+(Spray +0.29 → +0.11; the rest is Sprays without a fit, e.g. shallow or
+failed) and leaves within-type r² within ±0.05. Same effect as test 1 with
+more machinery, but its value is physical: it shows the gap is a gain and
+gives a calibration that could be applied to the data themselves.
+
+**4. Night gliders only** (Mayot 2017 night profiles; OOI guide §5.5.5
+night-only for fixed sensors). Scored on the same night glider rows, training
+without daytime glider data changes nothing (all cells ±0.03). Daytime NPQ
+does not hurt the model, presumably because solar hour is an input
+(rebuilt-data note: NPQ bias vs solar hour). No reason to drop daytime
+gliders; an explicit NPQ correction (Thomalla 2018, Xing 2018) is low
+priority.
+
+**3. Deployment offset** (Mitchell 2024 mission-specific calibration;
+Argo delayed-mode per-float adjustment). Largest gain by far: within-type
+deep r² 0.03 → 0.38 (ECO open 150–200 m), 0.06 → 0.33 (Spray); bias ≈ 0
+everywhere off the shelf. **But it is an upper bound, not a calibration
+result:**
+- the offset is per deployment *and per 10 m bin*, so it carries each
+  deployment's mean profile (its region's real Chl, its dark residual, its
+  gain) not just one sensor constant;
+- it is estimated from the same deployment's rows in other 1° × 30 d blocks,
+  which can be adjacent in space and time to the test rows;
+- so it is close to "the model knows each glider's mean profile", the same
+  question as §7 for OOI sites. It cannot be applied to a new deployment or
+  a place without glider data.
+- What it does show: most remaining deep glider error is
+  between-deployment level, not within-deployment variation the Rrs could
+  explain.
+
+A cleaner version, not run: one offset per deployment across all bins (a
+single log gain), or offsets estimated only from blocks far (> 1 deployment
+segment) from the test rows. Test 2 is close to the first (one gain + one
+dark per deployment) and gave little within-type gain, which suggests the
+test-3 gain comes from per-depth deployment levels (regional deep Chl and
+dark residuals), not from the gain.
+
+**Bottom line for the methods.** Dark-correct (argo_7d, §12d), handle
+below-DL bins (half), give each sensor type its own offset (test 1). That
+removes the calibration bias between Spray and ECO gliders at no cost to
+Argo/OOI. Per-deployment calibration against an Argo model (test 2)
+confirms the mechanism (Spray gain ≈ 0.6, intercept = deep dark) but adds
+no skill beyond test 1. Night-only training is unnecessary. Deep glider bins
+(> 100 m) remain hard within a sensor type (r² ≤ 0.4 even with test 3's
+upper bound).
+
+### 12i. Test 5: Spray without the Sauzède ratio (2026-12-03)
+
+Motivated by CUGN's own calibration (Castelão & Rudnick slides: raw,
+offset-removed Spray ≈ 1.1–1.2 × MODIS) and §12g (raw dark-corrected Spray
+≈ 0.87 × Argo model); notes in `chl-calibration-references.md`.
+`glider_spray_noratio.py` writes a table with gain = 1 / chla_ratio on Spray
+rows (median ratio removed 1.47), so Spray = FLUOR − `argo_7d`; ECO gliders
+keep the ratio. Run `glider-test-spray-noratio`, dark + DL half, 2 repeats.
+
+| open ocean | base | 1 Spray offset | 5 no ratio |
+|---|---|---|---|
+| Spray bias 0–50 / 100–150 | +0.29 / +0.35 | +0.04 / +0.02 | +0.15 / +0.24 |
+| ECO bias 0–50 / 100–150 | −0.17 / −0.20 | −0.04 / +0.09 | −0.10 / −0.11 |
+| Spray r² 50–100 / 100–150 | 0.39 / 0.42 | 0.39 / 0.42 | 0.41 / 0.47 |
+| pooled glider r² open / slope / shelf | 0.68 / 0.64 / 0.56 | 0.78 / 0.75 / 0.59 | 0.73 / 0.68 / 0.56 |
+
+- Dropping the ratio halves the Spray–ECO level gap (0.46 → 0.25 log10)
+  but does not close it; within-type r² is the same or slightly better.
+  So the ECO-derived ratio is part of the Spray gain problem (PR #30 §9.2),
+  not all of it; the rest may be the Seapoint gain or the Sprays' region
+  (all California Current), which cannot be separated here.
+- Test 1 (own offset per sensor type) closes the gap fully and is simpler.
+  The two could be combined (no ratio for Seapoint, plus a sensor-type
+  offset); not run, as the offset absorbs the level either way.
 
 ## 13. 4DMED-Sea (Sammartino et al. 2025) vs CHLA-Z (#28, 2026-12-01)
 

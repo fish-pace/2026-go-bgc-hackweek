@@ -15,15 +15,15 @@ The poster board number arrives by email in mid-November 2026.
 
 ## Design choices made while building #2
 
-- **42 × 42 in, not the 44 × 44 in maximum:** AGU26 boards are shared between
-  two presenters, so leave a margin.
+- **44 × 44 in**, AGU26's maximum (Eli, 2026-12-03; was 42, then 43, to fit the glider table).
+  Boards are shared between two presenters; 44 leaves no margin on the board.
 - **Figure scripts are a separate step** (`make figures`), not Quarto
   `pre-render`, because real figure scripts will be slow. Generated figures are
   committed; `poster.pdf` is not.
-- **Figures are drawn at printed size** (one column is 11.8 in, at 300 dpi), so
+- **Figures are drawn at printed size** (one column is 12.5 in, at 300 dpi), so
   font sizes in points match the poster. The width is set in
   `scripts/poster_style.py` and has to stay in step with the column math in
-  `typst-template.typ`: (42 − 2 margin − 2 × 0.7 gutter) / 3 − 2 × 0.5 inset.
+  `typst-template.typ`: (44 − 2 margin − 2 × 0.7 gutter) / 3 − 2 × 0.5 inset = 12.53 in, rounded to 12.5 (11.8 at 42 in).
 - **Roboto is bundled in `poster/fonts/`.** With system fonts, Typst on the hub
   chose Roboto *Condensed* for "Roboto", and other machines would fall back to
   something else.
@@ -74,3 +74,13 @@ The poster board number arrives by email in mid-November 2026.
   positions in points to measure how much is over.
 - Unused block files kept for their source notes: `existing-approaches.qmd`,
   `leakage.qmd`, `conclusions.qmd`.
+
+## Candidate focus for a redo (Eli, 2026-12-02)
+
+"How do the platforms compare in helping estimate CHLA-Z?" — a table of
+held-out r² by water-depth class × depth band × platform (Argo, glider,
+OOI), with median observed Chl *a* where the offset matters. Numbers and
+caveats: notes/paper-leakage-and-ooi-sites.md §12c; script
+`poster/analysis/split_design/skill_by_depth_platform.py <run>`. Rerun on the
+dark-corrected glider refit (§12d) before it goes on a poster. A possible key
+result, not a decision to reprint.

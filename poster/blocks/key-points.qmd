@@ -1,9 +1,13 @@
 <!-- Block: Key Points (#14). Budget: about 70 words.
      Three findings, one line each. Titled "Key Findings" and placed at the end, like results (Eli, 2026-11-24).
      Eli, 2026-11-24: open-ocean skill bullet dropped (known from SOCA). Bullet 1 numbers
-     to recheck after the block 1 rerun on the QC'd data. Bullet 2 drafted by the agent (2026-11-24) from block 2; numbers depend on the platform test. -->
+     to recheck after the block 1 rerun on the QC'd data. Bullet 2 drafted by the agent (2026-11-24) from block 2; numbers depend on the platform test.
+     v2 final (2026-12-03): bullet 3 from runs/platform-glider-2026_11_26-final, argo_bias vs
+     no_glider_train on the same held-out glider rows (5 repeats); debiased RMSE also improves, so not
+     just the offset; OOI +0.02-0.04, Argo unchanged. -->
 
 ::: {.block .highlight title="Key Findings"}
-- **Hyperspectral helped a little.** Models with hyperspectral information consistently beat models with multispectral bands by 0.01–0.03 in R². Most of that gain came from the PACE versus OLCI product, not extra bands.
-- **Coastal subsurface Chl *a* prediction may be possible.** On the continental slope, the model did about as well (r²) as in the open ocean and predicted integrated Chl *a* best. On the shelf, estimates were poor. This result is very preliminary since our shelf data are currently limited.
+- **Hyperspectral helped a little.** Models with hyperspectral information matched or beat models with multispectral bands by up to 0.04 in r². Most of that gain came from the PACE versus OLCI product, not extra bands.
+- **Coastal subsurface Chl *a* prediction is possible** by leveraging glider data, which are abundant on the shelf (unlike BGC-Argo, which is a deep-water platform). However, careful correction of the glider fluorescence dark offset is required. 
+- **Next Steps**: more coastal glider data, adding reanalysis physics (GLORYS12) as inputs, and prediction under different hold-out schemes.
 :::

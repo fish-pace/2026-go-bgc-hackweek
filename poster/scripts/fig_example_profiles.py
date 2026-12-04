@@ -31,11 +31,11 @@ import pandas as pd
 from poster_style import COLUMN_WIDTH_IN, DPI, apply_style
 
 SHARED = Path.home() / "shared-public" / "chla-z"
-PREDS = SHARED / "split-design" / "runs" / "platform-glider" / "preds" / "both__argo_bias__1deg_30d__r0.parquet"
-DEPTH = SHARED / "bathymetry" / "water_depth_2026_11_24.parquet"
+PREDS = SHARED / "split-design" / "runs" / "platform-glider-2026_11_26-final" / "preds" / "both__argo_bias__1deg_30d__r0.parquet"
+DEPTH = SHARED / "bathymetry" / "water_depth_2026_11_26.parquet"
 OUT = Path(__file__).resolve().parents[1] / "figures" / "fig_example_profiles.png"
 SEED = 7
-LABEL = {"argo": "Argo", "ooi": "OOI", "glider": "Glider"}
+LABEL = {"argo": "BGC-Argo", "ooi": "OOI", "glider": "Glider"}
 
 OBS, PRED, SEAFLOOR = "#1f1f1f", "#2a78d6", "#c9c7c1"
 
