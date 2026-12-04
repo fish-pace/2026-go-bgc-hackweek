@@ -32,9 +32,9 @@ OUT = Path(__file__).resolve().parents[1] / "figures" / "fig_platform_skill.png"
 CLASSES = [("open ocean", "Open ocean"), ("slope", "Slope"), ("shelf", "Shelf")]
 # Platform colours as in fig_profiles_by_class.py; the two glider types share
 # the glider green and differ by line style, so identity is not colour alone.
-STYLE = {"argo": ("Argo", "#2a78d6", "-"), "ooi": ("OOI", "#eb6834", "-"),
-         "glider ECO": ("Glider, ECO", "#1baf7a", "-"),
-         "glider Spray": ("Glider, Spray", "#1baf7a", "--")}
+STYLE = {"argo": ("BGC-Argo", "#2a78d6", "-"), "ooi": ("OOI", "#eb6834", "-"),
+         "glider ECO": ("ECO glider", "#1baf7a", "-"),
+         "glider Spray": ("Spray glider", "#1baf7a", "--")}
 MIN_ROWS, MIN_UNITS = 300, 3
 METRIC = "mapd"  # or "r2"
 

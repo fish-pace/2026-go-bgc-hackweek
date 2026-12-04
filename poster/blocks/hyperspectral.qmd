@@ -19,7 +19,7 @@
 We trained the same model on the same BGC-Argo profiles with three inputs:
 OLCI's 11 bands, the 11 PACE bands nearest them, and all 172 PACE bands. PACE-172
 beat OLCI-11 in every repeat, but only by 0.01–0.03 in r², mostly from the
-sensor, not the extra bands.
+PACE product, not the extra bands.
 
 | Input | Trained on | 0–10 m | 50–60 m | 100–110 m | Integrated |
 |---|---|---:|---:|---:|---:|
@@ -29,5 +29,5 @@ sensor, not the extra bands.
 | OLCI-11 | All, 2.5× | 0.76 | 0.58 | 0.40 | 0.36 |
 | PACE-172 | All, 1.9× | **0.77** | **0.61** | **0.42** | **0.39** |
 
-: r² of log10 Chl *a* for BGC-Argo, scored on the same held-out profiles (space-time split, mean of 5 repeats). Trained on: Both, profiles with PACE and OLCI matchups; All, every profile with that sensor's matchups (× the number in Both). {#tbl-hyperspectral}
+: r² of log10 Chl *a* for BGC-Argo, same held-out profiles, mean of 5 repeats. Integrated: Chl *a* summed over profiles with ≥ 10 bins. Trained on: Both, profiles with PACE and OLCI matchups; All, every profile with that sensor`’`{=typst}s matchups (× Both). {#tbl-hyperspectral}
 :::

@@ -117,7 +117,7 @@ def main():
              for c, lab in CLASSES.values()]
     plat_h = [
         Line2D([], [], ls="none", marker="o", ms=6, mfc=INK_2, mec="none",
-               label="Argo profile"),
+               label="BGC-Argo profile"),
         Line2D([], [], ls="none", marker="D", ms=7, mfc="white", mec=INK, mew=0.7,
                label="OOI instrument"),
         Line2D([], [], color=INK, lw=4.5, label="Glider track"),
