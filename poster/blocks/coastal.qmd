@@ -50,7 +50,7 @@ Measured over the whole depth profile, CHLA-Z does as well (r²) on the continen
 
 ## Glider data improves coastal skill
 
-Errors for glider data (@fig-platform) were higher than for BGC-Argo and OOI at 50–150 m in the open ocean and on the slope, possibly because glider fluorometer gains vary between deployments and gliders sample variable boundary-current waters. On the shelf, glider errors are no higher than in the open ocean or on the slope, and gliders cover shelf regions the other platforms do not. The value of coastal measurements can be seen in @tbl-glider: r² improved in every depth band and water depth. Held-out blocks share regions with training data from other months; this table measures the value of having sampled a region: coastal training data are needed to predict coastal profiles.
+Errors for glider data (@fig-platform) were higher than for BGC-Argo and OOI at 50–150 m in the open ocean and on the slope. On the shelf, glider errors are no higher than in the open ocean or on the slope, and gliders cover shelf regions the other platforms do not. The value of coastal measurements can be seen in @tbl-glider: r² improved in every depth band and water depth. Held-out blocks share regions with training data from other months; this table measures the value of having sampled a region: coastal training data are needed to predict coastal profiles.
 
 ![Median absolute percent difference (MAPD) of Chl *a* by 10 m bin; held-out data.](figures/fig_platform_skill.png){#fig-platform script="scripts/fig_platform_skill.py" width="100%"}
 
