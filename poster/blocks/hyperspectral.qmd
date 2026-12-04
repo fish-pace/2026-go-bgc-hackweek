@@ -1,3 +1,15 @@
+<!-- v3 (Eli, 2026-12-04): all platforms, scored by water depth. Run
+     runs/hyperspectral-all-2026_11_26 (run_hyperspectral_all.py: release 2026_11_26, final glider
+     processing, BGC-Argo + OOI + gliders), models trained on profiles with both PACE and OLCI
+     matchups, each platform's own type code as an input (design without _ab). r² = squared
+     correlation of log10, mean of 5 repeats; integrated as Figure 1/Table 2 (>= 10 observed bins,
+     Chl a summed). Held-out profiles: open ocean 12,270 (4,677 Argo, 2,589 OOI, 5,004 glider),
+     slope 6,251 (118 / 3,401 / 2,732), shelf 12,021 (131 / 6,735 / 5,155); shelf 100-110 m has
+     751 profiles, shelf integrated 983. PACE-172 minus OLCI-11 (repeats ahead of 5): open
+     +0.01/+0.02/+0.01/+0.02 (5,5,4,5); slope 0.00/+0.04/+0.04/+0.01 (2,5,5,5); shelf
+     +0.03/+0.02/+0.02/0.00 (5,5,5,3). Scored as Argo + platform offset (_ab) the gains are similar.
+     The "All" training sets (v2 rows 4-5) were dropped from the table (Eli).
+     v2 (BGC-Argo only, runs/hyperspectral, release 2026_11_23) notes follow. -->
 <!-- r² not R² (Eli, 2026-12-03): Table 1 now uses the squared correlation, as Table 2, Figure 3
      and Table 3 do. Recomputed from runs/hyperspectral (argo__*): per-bin values are the same to
      2 decimals; integrated R² 0.27/0.29/0.30/0.29/0.32 became r² 0.35/0.37/0.38/0.36/0.39.
@@ -16,18 +28,23 @@
      OOI left out of the table: every input gives R² < 0 below the surface (0-10 m about 0.5). -->
 
 ::: {.block title="1. Does hyperspectral help?"}
-We trained the same model on the same BGC-Argo profiles with three inputs:
-OLCI's 11 bands, the 11 PACE bands nearest them, and all 172 PACE bands. PACE-172
-beat OLCI-11 in every repeat, but only by 0.01–0.03 in r², mostly from the
-PACE product, not the extra bands.
+We trained the same model with three inputs: OLCI's 11 bands, the 11 PACE bands nearest
+them, and all 172 PACE bands, on all profiles with both PACE and
+OLCI matchups. PACE-172 matched or beat OLCI-11 in every water depth, by up to 0.04 in r²
+(slope, 50–110 m); much of that came from the PACE product rather
+than extra bands.
 
-| Input | Trained on | 0–10 m | 50–60 m | 100–110 m | Integrated |
-|---|---|---:|---:|---:|---:|
-| OLCI-11 | Both | 0.75 | 0.57 | 0.39 | 0.35 |
-| PACE-11 | Both | 0.75 | 0.59 | 0.40 | 0.37 |
-| PACE-172 | Both | 0.76 | 0.60 | 0.41 | 0.38 |
-| OLCI-11 | All, 2.5× | 0.76 | 0.58 | 0.40 | 0.36 |
-| PACE-172 | All, 1.9× | **0.77** | **0.61** | **0.42** | **0.39** |
+| Water depth | Input | 0–10 m | 50–60 m | 100–110 m |
+|---|---|---:|---:|---:|
+| Open ocean | OLCI-11 | 0.76 | 0.53 | 0.41 |
+| | PACE-11 | 0.77 | 0.55 | 0.42 | 
+|  | PACE-172 | **0.77** | **0.55** | **0.42** |
+| Slope | OLCI-11 | 0.80 | 0.16 | 0.30 | 
+| | PACE-11 | 0.79 | 0.19 | 0.32 | 
+|  | PACE-172 | **0.80** | **0.20** | **0.34** |
+| Shelf | OLCI-11 | 0.68 | 0.04 | 0.16 | 
+| | PACE-11 | 0.69 | 0.06 | 0.16 | 
+|  | PACE-172 | **0.70** | **0.06** | **0.18** |
 
-: r² of log10 Chl *a* for BGC-Argo, same held-out profiles, mean of 5 repeats. Integrated: Chl *a* summed over profiles with ≥ 10 bins. Trained on: Both, profiles with PACE and OLCI matchups; All, every profile with that sensor`’`{=typst}s matchups (× Both). {#tbl-hyperspectral}
+: r² of log10 Chl *a* on held-out profiles using models trained with PACE versus OLCI and 11 versus 172 bands. {#tbl-hyperspectral}
 :::

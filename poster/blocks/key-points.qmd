@@ -7,7 +7,7 @@
      just the offset; OOI +0.02-0.04, Argo unchanged. -->
 
 ::: {.block .highlight title="Key Findings"}
-- **Hyperspectral helped a little.** Models with hyperspectral information consistently beat models with multispectral bands by 0.01–0.03 in r². Most of that gain came from the PACE versus OLCI product, not extra bands.
+- **Hyperspectral helped a little.** Models with hyperspectral information matched or beat models with multispectral bands by up to 0.04 in r². Most of that gain came from the PACE versus OLCI product, not extra bands.
 - **Coastal subsurface Chl *a* prediction is possible** by leveraging glider data, which are abundant on the shelf (unlike BGC-Argo, which is a deep-water platform). However, careful correction of the glider fluorescence dark offset is required. 
 - **Next Steps**: more coastal glider data, adding reanalysis physics (GLORYS12) as inputs, and prediction under different hold-out schemes.
 :::
