@@ -8,52 +8,57 @@ Materials from the 2026 GO-BGC Hackweek CHLA-Z project (Aug 18–21, 2026), run
 by Eli Holmes, and now the AGU26 poster built from that work. The model code
 and the CHLA-Z product live in fish-pace/chla-z-modeling and fish-pace/chla-z
 (https://fish-pace.github.io/chla-z/). Training data: fish-pace-datasets
-release `2026_11_24` (Argo, OOI, IOOS gliders; its Argo and OOI tables are
-identical to `2026_11_23`).
+release `2026_11_26` (Argo, OOI, IOOS gliders, 280 glider deployments).
 
-## State (2026-11-24)
+## State (2026-12-04)
 
-**AGU26 poster v2 is merged** (PR #25, closes the work of #22): Argo + OOI +
-IOOS gliders, Figure 1 = typical profiles by water depth. Build: `make` in
-`poster/` (figure scripts, then Quarto); one 42 × 42 in page, printing at
-posternerd.com. `poster/requirements.txt` was checked in a clean venv.
+**AGU26 poster is final** (Eli, 2026-12-04: "good enough"), on branch
+`glider-release-2026-11-26` (#27), last commit `ba767f0`, **not pushed, no
+PR yet**. Build: `make` in `poster/`; one 44 × 44 in page (AGU maximum),
+printing at posternerd.com. Checked 2026-12-04: 1 page, 3168 pt square,
+fonts embedded, figures ~300 ppi at print size, QR code vector.
 
-- **The poster has no spare line in any column.** Blocks move whole, so one
-  extra line pushes the rest onto page 2. Check `pdfinfo poster.pdf` after
-  every text edit; cuts of Eli's text are her call.
-- Layout and why: [notes/poster.md](notes/poster.md) and each block's header
-  comment (numbers, runs, v1 values).
-- Model behind the numbers: space-time split (1° × 30 d), QC exclusions
-  (`poster/analysis/split_design/{ooi,glider}_qc_exclude.csv`), all OOI
-  windows, predicted as Argo plus a per-depth offset per platform
-  (`run_platform.py`, design `argo_bias`, `runs/platform-glider`).
-  `run.load()` defaults to Argo + OOI so block 1 and older analyses are
-  unchanged; v2 scripts ask for gliders.
+- **No spare line in columns 2 and 3.** Blocks move whole; check
+  `pdfinfo poster.pdf` after any edit. Cuts of Eli's text are her call.
+- Layout and why: [notes/poster.md](notes/poster.md); each block's header
+  comment records its run, numbers and Eli's decisions.
+- Blocks: Intro (defines open ocean > 1000 m, slope 200–1000 m, shelf
+  < 200 m) · Data · Methods · 1. Does hyperspectral help? · 2. Does it work in
+  coastal waters? (with "Do glider data help?") · Key Findings. Next Steps
+  block cut for space (file kept). Metric is r² (squared correlation)
+  everywhere; Figure 3 is MAPD by 10 m bin and platform.
+- Block 1 runs: `split_design/run_hyperspectral_all.py` (all platforms,
+  final glider processing) → `runs/hyperspectral-all-2026_11_26`; Table 1 is
+  trained on profiles with both PACE and OLCI, own platform type code, r² by
+  water depth (r² computed inline; `score_hyperspectral_all.py` prints
+  1 − SSE/SST, not r²). PACE-172 ≥ OLCI-11 everywhere, up to +0.04.
+- Block 2 runs: `runs/platform-glider-2026_11_26-final` (design
+  `argo_bias`, final glider config: argo_7d dark, DL/2, Spray own offset,
+  no Sauzède ratio for Spray). Table 3 = without vs with glider training
+  (`no_glider_train`). Framing (Eli): coastal training data are needed to
+  predict coastal profiles; having sampled a region is part of the point.
+  Error metrics by depth: `split_design/error_by_depth.py`.
 
 ## Open threads
 
-- **Glider release `2026_11_26`** (280 deployments, #27, branch
-  `glider-release-2026-11-26`, not yet a PR): poster story holds, no
-  reprint. Then (2026-11-26) a session on glider QC with Eli; she will resume
-  that conversation. Findings in [notes/paper-leakage-and-ooi-sites.md](notes/paper-leakage-and-ooi-sites.md)
-  §12a–b and #27 comments 1–6:
-  - deep glider bins (≥ 100 m) are unpredictable (the deep offset, mostly
-    Sprays, is not temperature-driven);
-  - with them cut, glider data helps on the shelf and slope;
-  - the shelf is not harder at equal surface Chl *a*;
-  - the low shelf r² is mostly OOI shelf rows.
-  - Undecided: the glider depth rule and the dark offset; OOI shelf and deep
-    bins not yet examined.
-  - Runs are in `~/shared-public/chla-z/split-design/runs/*2026_11_26*` and
-    `glider-value-2026_11_26`.
+- **Branch #27**: push, open the PR and merge only when Eli says.
+- **For the paper, not the poster** (Eli, 2026-12-03):
+  - area of applicability (Meyer & Pebesma 2021) to show where predictions
+    extrapolate in predictor space, in place of region hold-outs (Eli is
+    dubious of out-of-sample extrapolation);
+  - hyperspectral-all results not yet written into the paper note;
+  - gliders also help OOI (held-out r² +0.02–0.04, shelf/slope 0–100 m);
+  - deep glider MAPD dip in Figure 3 unchecked (probably the DL/2 fill).
+- Older glider QC findings: [notes/paper-leakage-and-ooi-sites.md](notes/paper-leakage-and-ooi-sites.md)
+  §12a–b, #27 comments. Runs in `~/shared-public/chla-z/split-design/runs/*2026_11_26*`.
 
 - **Physics inputs** (#23, Eli later, not for the poster): Argo GLORYS12
   fetch (`physics_pilot/extract_glorys_argo.py`; rerun to resume, then
   `--retry-failed`), then the pilot rerun with the QC'd data.
 - **Shelf skill to the bottom** (#24, paper): integrate Chl *a* to the
   seafloor, not to 200 m.
-- **Glider dark offset**: not subtracted, an open question (paper; memory
-  `glider-chla-sauzede-only`).
+- **Glider dark offset**: Argo-style whole-track dark subtracted
+  (memory `glider-chla-sauzede-only`).
 - **Bloom prediction test** (Eli): later; paper note §5, §11.
 - **OOI QC in the release**: fish-pace/fish-pace-datasets#13.
 
