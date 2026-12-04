@@ -32,7 +32,7 @@
      profiler reaches 10 bins.
      Below ~20 m near the coast the model mostly predicts each site's average (paper note §6). -->
 
-::: {.block title="2. Estimation in coastal regions"}
+::: {.block title="2. Does it work in coastal waters?"}
 Measured over the whole depth profile, CHLA-Z does as well (r²) on the continental slope as in the open ocean (@tbl-coastal); prediction skill on the shelf declines, though the model is still predictive. However, error grows with depth, especially on the shelf (@fig-platform). 
 
 | | r² (log10) | Slope | MAPD | RMSD (mg m⁻³) |
@@ -48,7 +48,7 @@ Measured over the whole depth profile, CHLA-Z does as well (r²) on the continen
 #v(0.15in)
 ```
 
-## Glider data improve coastal skill
+## Do glider data help?
 
 ```{=typst}
 #v(0.1in)
