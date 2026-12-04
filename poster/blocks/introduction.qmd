@@ -13,7 +13,7 @@ Resolving the spatiotemporal variability of chlorophyll *a* (Chl *a*) throughout
 #v(0.15in)
 ```
 
-![Observed (black) and predicted (blue dashed) Chl *a* from CHLA-Z for typical open ocean (>\ 1000\ m), slope (200–1000\ m) and shelf (<\ 200\ m) profiles (gray: seafloor).](figures/fig_example_profiles.png){#fig-examples script="scripts/fig_example_profiles.py" width="100%"}
+![Observed (black) and predicted (blue dashed) Chl *a* from CHLA-Z for typical open-ocean, slope and shelf profiles (gray: seafloor).](figures/fig_example_profiles.png){#fig-examples script="scripts/fig_example_profiles.py" width="100%"}
 
 ```{=typst}
 #v(0.15in)
