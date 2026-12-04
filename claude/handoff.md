@@ -12,9 +12,9 @@ release `2026_11_26` (Argo, OOI, IOOS gliders, 280 glider deployments).
 
 ## State (2026-12-04)
 
-**AGU26 poster is final** (Eli, 2026-12-04: "good enough"), on branch
-`glider-release-2026-11-26` (#27), last commit `ba767f0`, **not pushed, no
-PR yet**. Build: `make` in `poster/`; one 44 × 44 in page (AGU maximum),
+**AGU26 poster is final and merged** (Eli, 2026-12-04: "good enough"):
+PR #32 merged to `main` (closes #27), tagged **`poster-v2`** (the PDF sent
+to print; `poster-v2-first-print` is the earlier 2026_11_24 print). Build: `make` in `poster/`; one 44 × 44 in page (AGU maximum),
 printing at posternerd.com. Checked 2026-12-04: 1 page, 3168 pt square,
 fonts embedded, figures ~300 ppi at print size, QR code vector.
 
@@ -41,7 +41,9 @@ fonts embedded, figures ~300 ppi at print size, QR code vector.
 
 ## Open threads
 
-- **Branch #27**: push, open the PR and merge only when Eli says.
+- **`poster/analysis/` has no dependency file** (numpy, pandas,
+  scikit-learn, joblib); `poster/requirements.txt` covers the figure build only.
+- **README** has no "Reuse and citation" section (raised once, 2026-12-04).
 - **For the paper, not the poster** (Eli, 2026-12-03):
   - area of applicability (Meyer & Pebesma 2021) to show where predictions
     extrapolate in predictor space, in place of region hold-outs (Eli is
@@ -63,6 +65,10 @@ fonts embedded, figures ~300 ppi at print size, QR code vector.
 - **OOI QC in the release**: fish-pace/fish-pace-datasets#13.
 
 ## Notes
+
+- `notes/paper-leakage-and-ooi-sites.md` §13: 4DMED-Sea comparison (#28,
+  from main); `notes/glider-chl-deep-offset.md`: glider deep-offset
+  literature (PR #30).
 
 - [notes/paper-leakage-and-ooi-sites.md](notes/paper-leakage-and-ooi-sites.md):
   results for the paper, not on the poster (leakage, OOI site offsets,
